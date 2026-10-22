@@ -1,0 +1,117 @@
+# RB5009 (production router, infra/router-config): scrape mktxp for the signals the 2026-10 Plex
+# compromise should have caught at the router level but didn't. During that attack the router's own
+# bandwidth graph showed nothing unusual; the real signal was connection-table pressure and CPU from
+# packet inspection, both invisible without this. Background:
+# docs/machines/2026_10_20_plex_owner_token_transcoder_codec_injection.md.
+#
+# NOT YET LIVE: targets 192.168.0.1, the router's post-cutover LAN address (mktxp-router secret).
+# Cutover hasn't happened yet — the router is still bench-only on 192.168.88.1 (ether8), which this
+# cluster can't reach at all (that port isn't on the switched LAN). Hold this file out of `main` until
+# cutover is done, or TargetDown will mail daily for a reason that isn't actually a problem.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mktxp
+  namespace: monitoring
+  labels:
+    app: mktxp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mktxp
+  template:
+    metadata:
+      labels:
+        app: mktxp
+    spec:
+      containers:
+        - name: mktxp
+          image: ghcr.io/akpw/mktxp:latest
+          ports:
+            - name: metrics
+              containerPort: 49090
+          volumeMounts:
+            - name: config
+              mountPath: /etc/mktxp
+              readOnly: true
+      volumes:
+        - name: config
+          secret:
+            secretName: mktxp-router
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mktxp
+  namespace: monitoring
+  labels:
+    app: mktxp
+spec:
+  selector:
+    app: mktxp
+  ports:
+    - name: metrics
+      port: 49090
+      targetPort: metrics
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: mktxp
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  selector:
+    matchLabels:
+      app: mktxp
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: router-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: router
+      rules:
+        # mktxp_ip_connections_total: total active connections the router is tracking (mktxp's
+        # `connections` toggle, on by default). Direct router-level equivalent of Tower's
+        # node_nf_conntrack_entries.
+        #
+        # ⚠ Threshold is a first guess, not a measured baseline — there's no history for this metric
+        # yet since it's never been scraped before. The one real data point available: 233 open
+        # connections was observed as "normal" post-cleanup during the Oct 2026 incident (see doc
+        # above). Re-tune this once a few weeks of real traffic establish an actual baseline.
+        - alert: RouterConnectionCountHigh
+          expr: mktxp_ip_connections_total > 2000
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Router is tracking {{ $value | humanize }} connections (one known normal data point: 233)"
+            description: >-
+              If this fires, enable mktxp_connection_stats (src_address/dhcp_name breakdown, already
+              on in mktxp.conf) in a Grafana panel to name the busiest source — the router-level
+              equivalent of Tower's `conntrack -L | awk '{print $5}' | sort | uniq -c | sort -rn | head`.
+
+        # During the Oct 2026 compromise, a flood of short-lived proxy connections pinned the router's
+        # CPU via packet inspection with no matching bandwidth increase, and it was restarting every 5
+        # minutes. This catches that failure mode without needing a bandwidth spike to notice it.
+        - alert: RouterCPUSaturated
+          expr: mktxp_system_cpu_load > 80
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Router CPU has been above 80% for 15 minutes ({{ $value }}%)"
+            description: >-
+              Check active connections and address-lists on the router; a sudden jump with no
+              bandwidth change matches the residential-proxy pattern from the Oct 2026 incident.

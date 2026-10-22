@@ -1,0 +1,20 @@
+# mktxp-router: full mktxp.conf for the RB5009's read-only monitoring account (infra/router-config
+# users.tf, user "mktxp", group "monitoring" — read + legacy api policy only, no REST/write access).
+# Mounted at /etc/mktxp/mktxp.conf by monitoring/manifests/router-monitoring.yaml. Never commit real
+# values.
+#
+# connection_stats is on (off by default in mktxp) so RouterConnectionCountHigh can be broken down by
+# src_address/dhcp_name if it ever fires — see monitoring/manifests/router-monitoring.yaml.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mktxp-router
+  namespace: monitoring
+type: Opaque
+stringData:
+  mktxp.conf: |
+    [rb5009]
+        hostname = 192.168.0.1
+        username = mktxp
+        password = replace-me
+        connection_stats = True
