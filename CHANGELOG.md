@@ -10,12 +10,14 @@
   (gyopart, scrape_stack, photo_dump dev, drone-build-sim, robo-services, web-workflows).
 - `dns/dns.yaml`: `search.home.arpa`. searxng's `search.local` never had a zone, so it never resolved.
 - ArgoCD: `http://argocd.home.arpa` in `additionalUrls` (argocd-cm-patch, applied by hand) and as an authentik
-  redirect URI, so SSO works on the new host. The ingress (`argocd-server/ingress.yaml`) is applied by hand too.
+  redirect URI, so SSO works on the new host (blueprint applied at once with `ak apply_blueprint`; verified the
+  authorize step now reaches the sign-in flow). The ingress (`argocd-server/ingress.yaml`) is applied by hand too.
 
 ### Changed
 - `pub-sub`: the Iggy web UI's `PUBLIC_IGGY_API_URL` (sent to the browser, which calls the API directly) is now
   `http://iggy.pub-sub.home.arpa`, and the API allows both web UI origins. home.arpa resolves wherever .local does
-  (same CoreDNS) and also over Tailscale. The CORS origin takes effect when the Iggy server next restarts.
+  (same CoreDNS) and also over Tailscale. The API already answers CORS with `*` (checked from both origins), so
+  the added origin only matters if that's ever tightened.
 - `homepage`: `HOMEPAGE_ALLOWED_HOSTS` includes `home.cluster.home.arpa`. Its links still point at `.local`.
 
 ## 2026-11-20 - tailscale: subnet router for remote access
