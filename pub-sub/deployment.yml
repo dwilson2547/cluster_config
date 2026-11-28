@@ -91,6 +91,11 @@ spec:
             # so without this iggy wrote to the container filesystem, not the PVC.
             - name: IGGY_SYSTEM_PATH
               value: /local_data
+            # Off by default in 0.8.0: without it a topic's message expiry is recorded and
+            # nothing is ever deleted. Topics are set to 14 days by CLI (not in git); the
+            # raw topics are also kept in the Parquet archive (robo-services archive writer).
+            - name: IGGY_DATA_MAINTENANCE_MESSAGES_CLEANER_ENABLED
+              value: "true"
           ports:
             - name: http
               containerPort: 3000
