@@ -110,6 +110,23 @@ Host alerts beyond the chart's `TargetDown` (rule `ampere-alerts` in the same ma
 total busy CPU is under 0.5 cores (background measured 0.03 on 2026-11-10). It counts cores, not percent, because one
 single-threaded job is under 1% of 128 cores but still about 1 core.
 
+## Telemetry pipeline (robo-services)
+
+`monitoring/manifests/robo-pipeline-alerts.yaml`. The metrics are the services' own, sent through the OTel collector;
+`robo_consumer_backlog{reader,topic}` is how far a reader is behind a topic's newest offset.
+
+| Alert | Fires when | Mailed |
+|---|---|---|
+| `ArchiveWriterSilent` | no heartbeat from the archive writer for 10m, held 5m | yes (critical) |
+| `ArchiveUploadFailing` | uploads to the bucket failing for 10m | yes (critical) |
+| `ArchiveWriterBehind` | more than 100,000 records unarchived for 15m | yes (critical) |
+| `ArchiveWriterStalled` | records waiting and none archived for 15m, held 15m | yes (critical) |
+| `ArchiveRecordsLost` | Iggy deleted records before the writer read them | yes (critical) |
+| `PipelineConsumerBehind` | another reader more than 50,000 messages behind for 20m | yes |
+
+Not covered: kreceiver, Mosquitto and can-discovery export no metrics, so only their pods being down or
+crashlooping alerts. Phone-to-server loss (a drive that never arrives) alerts nothing.
+
 ## Turned off
 
 `kubeProxy`, `kubeScheduler`, `kubeControllerManager` and `kubeEtcd` monitoring are disabled: microk8s runs the
