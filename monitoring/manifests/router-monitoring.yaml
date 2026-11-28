@@ -5,9 +5,10 @@
 # docs/machines/2026_10_20_plex_owner_token_transcoder_codec_injection.md.
 #
 # NOT YET LIVE: targets 192.168.0.1, the router's post-cutover LAN address (mktxp-router secret).
-# Cutover hasn't happened yet — the router is still bench-only on 192.168.88.1 (ether8), which this
-# cluster can't reach at all (that port isn't on the switched LAN). Hold this file out of `main` until
-# cutover is done, or TargetDown will mail daily for a reason that isn't actually a problem.
+# Cutover hasn't happened yet: the router is still bench-only on 192.168.88.1 (ether8), which this
+# cluster can't reach. Until then the Deployment runs 0 replicas: no pod means no scrape target, so
+# neither TargetDown nor a crash-loop alert fires, and the two rules below have no metrics to match.
+# After cutover, set replicas: 1.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -16,7 +17,7 @@ metadata:
   labels:
     app: mktxp
 spec:
-  replicas: 1
+  replicas: 0   # 1 after the router cutover (see top of file)
   selector:
     matchLabels:
       app: mktxp

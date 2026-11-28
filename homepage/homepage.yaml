@@ -141,81 +141,81 @@ data:
   services.yaml: |
     - Gyopart:
         - UI:
-            href: http://gyopart.local
+            href: http://gyopart.home.arpa
             description: Gyopart customer-facing app
             icon: si-react
         - API:
-            href: http://api.gyopart.local/docs
+            href: http://api.gyopart.home.arpa/docs
             description: Parts interchange API (Swagger)
             icon: si-fastapi
         - Admin:
-            href: http://admin.gyopart.local
+            href: http://admin.gyopart.home.arpa
             description: Junkyard mapping & discrepancy review
             icon: si-python
 
     - Gyopart Dev:
         - UI (dev):
-            href: http://gyopart-dev.local
+            href: http://gyopart-dev.home.arpa
             description: Gyopart dev environment
             icon: si-react
         - API (dev):
-            href: http://api.gyopart-dev.local/docs
+            href: http://api.gyopart-dev.home.arpa/docs
             description: Parts interchange API — dev
             icon: si-fastapi
         - Admin (dev):
-            href: http://admin.gyopart-dev.local
+            href: http://admin.gyopart-dev.home.arpa
             description: Admin UI — dev
             icon: si-python
 
     - Scrape Stack:
         - Cache Browser:
-            href: http://cache-browser.scrapestack.local
+            href: http://cache-browser.scrapestack.home.arpa
             description: Browse and inspect cached content
             icon: si-googlechrome
         - Auth:
-            href: http://auth.scrapestack.local
+            href: http://auth.scrapestack.home.arpa
             description: Request auth key management
             icon: si-webauthn
         - Webcache API:
-            href: http://webcache.scrapestack.local/docs
+            href: http://webcache.scrapestack.home.arpa/docs
             description: Web page cache service
             icon: si-fastapi
         - Imgcache API:
-            href: http://imgcache.scrapestack.local/docs
+            href: http://imgcache.scrapestack.home.arpa/docs
             description: Image cache service
             icon: si-fastapi
         - Vidcache API:
-            href: http://vidcache.scrapestack.local/docs
+            href: http://vidcache.scrapestack.home.arpa/docs
             description: Video cache service
             icon: si-fastapi
         - Filecache API:
-            href: http://filecache.scrapestack.local/docs
+            href: http://filecache.scrapestack.home.arpa/docs
             description: File cache service
             icon: si-fastapi
 
     - Scrape Stack Dev:
         - Cache Browser (dev):
-            href: http://cache-browser.scrapestack-dev.local
+            href: http://cache-browser.scrapestack-dev.home.arpa
             description: Browse and inspect cached content — dev
             icon: si-googlechrome
         - Auth (dev):
-            href: http://auth.scrapestack-dev.local
+            href: http://auth.scrapestack-dev.home.arpa
             description: Request auth key management — dev
             icon: si-webauthn
         - Webcache API (dev):
-            href: http://webcache.scrapestack-dev.local/docs
+            href: http://webcache.scrapestack-dev.home.arpa/docs
             description: Web page cache service — dev
             icon: si-fastapi
         - Imgcache API (dev):
-            href: http://imgcache.scrapestack-dev.local/docs
+            href: http://imgcache.scrapestack-dev.home.arpa/docs
             description: Image cache service — dev
             icon: si-fastapi
         - Vidcache API (dev):
-            href: http://vidcache.scrapestack-dev.local/docs
+            href: http://vidcache.scrapestack-dev.home.arpa/docs
             description: Video cache service — dev
             icon: si-fastapi
         - Filecache API (dev):
-            href: http://filecache.scrapestack-dev.local/docs
+            href: http://filecache.scrapestack-dev.home.arpa/docs
             description: File cache service — dev
             icon: si-fastapi
 
@@ -227,7 +227,7 @@ data:
 
     - Web Workflows:
         - Tracker:
-            href: http://webworkflows.local
+            href: http://webworkflows.home.arpa
             description: Browser workflow automation — show tracker, watched/remaining
             icon: si-googletagmanager
 
@@ -243,11 +243,11 @@ data:
 
     - DanWiki Dev:
         - Wiki (dev):
-            href: http://danwiki-dev.local
+            href: http://danwiki-dev.home.arpa
             description: DanWiki dev environment
             icon: si-gitbook
         - API (dev):
-            href: http://danwiki-dev.local/api/health
+            href: http://danwiki-dev.home.arpa/api/health
             description: DanWiki Flask REST API — dev
             icon: si-flask
 
@@ -285,17 +285,17 @@ data:
 
     - Pub/Sub:
         - Iggy Web UI:
-            href: http://iggy-web.pub-sub.local/auth/sign-in
+            href: http://iggy-web.pub-sub.home.arpa/auth/sign-in
             description: Inspect streams, topics, partitions, and broker state
             icon: si-apachekafka
 
     - Robo Services:
         - Registry:
-            href: http://registry.robo-services.local
+            href: http://registry.robo-services.home.arpa
             description: Device, user, track, and profile management
             icon: si-fastapi
         - NTRIP Caster:
-            href: http://ntrip.robo-services.local:2101
+            href: http://ntrip.robo-services.home.arpa:2101
             description: RTK correction caster sourcetable and mountpoint host
             icon: si-gps
 
@@ -317,7 +317,7 @@ data:
             description: Scanned pen tracing to clean, to-scale DXF
             icon: mdi-vector-polyline
         - Drone Build Sim:
-            href: http://build-sim.local
+            href: http://build-sim.home.arpa
             description: Drone build AUW / thrust / flight-time modeling
             icon: mdi-quadcopter
         - Web Tools:
@@ -327,7 +327,7 @@ data:
 
     - Cluster:
         - ArgoCD:
-            href: http://argocd.local
+            href: http://argocd.home.arpa
             description: GitOps continuous delivery
             icon: argocd
         - Authentik:
@@ -339,15 +339,15 @@ data:
             description: Metrics and dashboards
             icon: grafana
         - Alertmanager:
-            href: http://alertmanager.monitoring.local
+            href: http://alertmanager.monitoring.home.arpa
             description: Alert routing and silences
             icon: alertmanager
         - Prometheus:
-            href: http://prometheus.monitoring.local
+            href: http://prometheus.monitoring.home.arpa
             description: Metrics queries, alert rules and scrape targets
             icon: prometheus
         - SearXNG:
-            href: http://search.local
+            href: http://search.home.arpa
             description: Private meta search engine
             icon: searxng
 
@@ -388,7 +388,7 @@ data:
           showLabel: true
     - search:
         provider: custom
-        url: http://search.local/search?q=
+        url: http://search.home.arpa/search?q=
         target: _blank
 
   custom.css: ""

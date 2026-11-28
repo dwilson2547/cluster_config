@@ -1,3 +1,12 @@
+## 2026-11-28 - homepage links on home.arpa; router metrics parked at 0 replicas
+
+### Changed
+- `homepage`: all 30 service links and the search box now use `home.arpa`, so the dashboard works over Tailscale.
+  At home they resolve from the same CoreDNS that serves `.local`.
+- `monitoring/manifests/router-monitoring.yaml`: mktxp at `replicas: 0` until the router cutover. The router is
+  still bench-only and unreachable, so the pod crash-looped. With no pod there is no scrape target, so neither
+  TargetDown nor a crash-loop alert fires, and the router rules have no metrics. Set `replicas: 1` after cutover.
+
 ## 2026-11-28 - LAN services also answer on home.arpa (reachable over Tailscale)
 
 ### Added
