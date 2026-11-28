@@ -1,9 +1,10 @@
-## 2026-11-28 - monitoring: mute the Ampere box while it's shut down
+## 2026-11-28 - monitoring: Ampere mute route reverted; the box is covered by Alertmanager silences
 
-### Changed
-- `monitoring/manifests/cluster-alerts.yaml`: alerts from jobs `ampere-node` / `ampere-process` go to the `null`
-  receiver. The box is off on purpose, and its TargetDown alerts had been mailing daily since 2026-11-22. Delete
-  the route when it's back in service.
+### Removed
+- The `ampere-node|ampere-process` -> `null` route added earlier today. Its note was wrong: the Ampere alerts were
+  not mailing, they were already silenced (two Alertmanager silences, `job=~ampere-.+` and `alertname=~Ampere.+`).
+  Ampere may come back any day, and a route in git would keep muting it after that. The silences were extended to
+  2026-12-07 instead; if the box is still off then, the emails resume as a reminder.
 
 ## 2026-11-28 - homepage links on home.arpa; router metrics parked at 0 replicas
 
