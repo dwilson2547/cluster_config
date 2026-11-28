@@ -25,3 +25,14 @@ spec:
                 name: argocd-server
                 port:
                   name: http
+    # home.arpa twin: .local is mDNS-only (RFC 6762), so phones and Tailscale clients do not resolve it
+    - host: argocd.home.arpa
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: argocd-server
+                port:
+                  name: http

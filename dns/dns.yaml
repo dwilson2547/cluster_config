@@ -386,7 +386,7 @@ data:
     $TTL 300
 
     @   IN  SOA  ns1.home.arpa. admin.home.arpa. (
-                    2026101802 ; serial
+                    2026112801 ; serial
                     3600       ; refresh
                     900        ; retry
                     86400      ; expire
@@ -452,6 +452,9 @@ data:
     ; webworkflows
     webworkflows                          IN  A  192.168.0.60
     *.webworkflows                        IN  A  192.168.0.60
+
+    ; searxng (search.home.arpa). Its search.local host never had a zone, so it never resolved anywhere.
+    search                                IN  A  192.168.0.60
 
     ; vmk8 dev cluster (vmk8-cluster-config repo) — Traefik LB pinned to .95
     *.vmk8                                IN  A  192.168.0.95

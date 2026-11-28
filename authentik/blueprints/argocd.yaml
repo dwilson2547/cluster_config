@@ -44,6 +44,9 @@ entries:
         # LAN host (argocd-cm additionalUrls); plain HTTP, never leaves the LAN.
         - matching_mode: strict
           url: http://argocd.local/auth/callback
+        # Same, on its home.arpa twin (reachable over Tailscale; .local is mDNS-only).
+        - matching_mode: strict
+          url: http://argocd.home.arpa/auth/callback
         # argocd CLI (`argocd login --sso`), on the machine running it.
         - matching_mode: strict
           url: http://localhost:8085/auth/callback

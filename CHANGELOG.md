@@ -1,3 +1,23 @@
+## 2026-11-28 - LAN services also answer on home.arpa (reachable over Tailscale)
+
+### Added
+- Every LAN ingress here also serves the `home.arpa` twin of its `.local` host: `argocd.home.arpa`,
+  `home.cluster.home.arpa`, `alertmanager.monitoring.home.arpa`, `prometheus.monitoring.home.arpa`,
+  `iggy.pub-sub.home.arpa`, `iggy-web.pub-sub.home.arpa`, `search.home.arpa`. `.local` stays.
+  Why: `.local` is mDNS-only (RFC 6762), so Tailscale clients and phones never send it to a DNS server, and the
+  LAN services were unreachable over the VPN. The Tailscale admin console now splits `home.arpa` to
+  192.168.0.61 (verified from a remote tailnet laptop). The project charts got the same change in their own repos
+  (gyopart, scrape_stack, photo_dump dev, drone-build-sim, robo-services, web-workflows).
+- `dns/dns.yaml`: `search.home.arpa`. searxng's `search.local` never had a zone, so it never resolved.
+- ArgoCD: `http://argocd.home.arpa` in `additionalUrls` (argocd-cm-patch, applied by hand) and as an authentik
+  redirect URI, so SSO works on the new host. The ingress (`argocd-server/ingress.yaml`) is applied by hand too.
+
+### Changed
+- `pub-sub`: the Iggy web UI's `PUBLIC_IGGY_API_URL` (sent to the browser, which calls the API directly) is now
+  `http://iggy.pub-sub.home.arpa`, and the API allows both web UI origins. home.arpa resolves wherever .local does
+  (same CoreDNS) and also over Tailscale. The CORS origin takes effect when the Iggy server next restarts.
+- `homepage`: `HOMEPAGE_ALLOWED_HOSTS` includes `home.cluster.home.arpa`. Its links still point at `.local`.
+
 ## 2026-11-20 - tailscale: subnet router for remote access
 
 ### Added

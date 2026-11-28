@@ -7,6 +7,7 @@ data:
   # LAN host; ArgoCD builds the OIDC redirect from whichever URL the request came in on.
   additionalUrls: |
     - http://argocd.local
+    - http://argocd.home.arpa
   # admin stays enabled as a LAN-only break-glass login; ingress-public.yaml refuses
   # password logins on argocd.danwils.com.
   admin.enabled: "true"

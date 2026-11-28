@@ -430,7 +430,7 @@ spec:
                 fieldRef:
                   fieldPath: status.podIP
             - name: HOMEPAGE_ALLOWED_HOSTS
-              value: "$(MY_POD_IP):3000,home.cluster.local"
+              value: "$(MY_POD_IP):3000,home.cluster.local,home.cluster.home.arpa"
           ports:
             - name: http
               containerPort: 3000
@@ -503,6 +503,17 @@ spec:
   ingressClassName: nginx
   rules:
     - host: home.cluster.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: homepage
+                port:
+                  number: 3000
+    # home.arpa twin: .local is mDNS-only (RFC 6762), so phones and Tailscale clients do not resolve it
+    - host: home.cluster.home.arpa
       http:
         paths:
           - path: /

@@ -87,3 +87,14 @@ spec:
             name: searxng-entrypoint
             port:
               number: 80
+  # home.arpa: resolves (dns.yaml), unlike search.local, which has no zone
+  - host: search.home.arpa
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service:
+            name: searxng-entrypoint
+            port:
+              number: 80
