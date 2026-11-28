@@ -91,6 +91,10 @@ spec:
             # so without this iggy wrote to the container filesystem, not the PVC.
             - name: IGGY_SYSTEM_PATH
               value: /local_data
+            # DO NOT set IGGY_DATA_MAINTENANCE_MESSAGES_CLEANER_ENABLED=true on 0.8.0: after a
+            # restart its cleaner deletes every closed segment, whatever the topic's expiry
+            # (happened 2026-11-28; reproduced locally). Enabling it needs a restart.
+            # See robo-services docs/issues/2026_11_28_iggy_cleaner_ignores_expiry_after_restart.md
           ports:
             - name: http
               containerPort: 3000
