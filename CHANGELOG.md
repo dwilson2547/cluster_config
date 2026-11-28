@@ -1,3 +1,18 @@
+## 2026-11-28 - docs: operating standard for muting, parking, out-of-git state, holds and LAN hostnames
+
+### Added
+- `docs/operating_standard.md`: what went wrong (the Ampere mute added on top of existing silences, an unexplained
+  `replicas: 0`, auto-sync turned off live with no record, a deploy hold kept only in chat) and the rules that follow
+  from it. Check live silences first (S0). Temporary mutes are silences with at most 14 days and a set comment form
+  (S1). Parked components get a `PARKED:` line (S2). A fixed list of what may live outside git (S3). Deploy holds go
+  next to the image tag as `HOLD:` (S4). A checklist for new LAN hostnames on `.local` plus `.home.arpa` (S5).
+- `CLAUDE.md` points to it. The "all apps auto-sync" claim is corrected (timescaledb syncs manually), as is
+  "photo-dump-dev (0 replicas)" (it runs 1 of each).
+- mktxp (`router-monitoring.yaml`) carries the `PARKED:` marker.
+
+### Open
+- web-workflows auto-sync is off live but on in git; `rtk2go-relay` is at 0 replicas with no reason recorded.
+
 ## 2026-11-28 - monitoring: Ampere mute route reverted; the box is covered by Alertmanager silences
 
 ### Removed

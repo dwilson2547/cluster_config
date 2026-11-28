@@ -19,7 +19,14 @@ Adding or editing a file in `argocd/` is just a push. The root has `prune: false
 does **not** remove the Application; also run `kubectl delete application <name> -n argocd` (child
 apps have no resources-finalizer, so their workloads are orphaned, not deleted).
 
-Once registered, each app syncs its own source. All apps are configured with `automated` sync (`prune: true`, `selfHeal: true`), so pushing to `main` in this repo is all that's needed to deploy changes.
+Once registered, each app syncs its own source. Apps use `automated` sync (`prune: true`, `selfHeal: true`), so pushing to `main` deploys, except `timescaledb` (manual sync in git).
+
+## Operating standard: read before muting, parking or changing anything live
+
+`docs/operating_standard.md` covers how to mute alerts (silence vs park vs git), park something that isn't live yet
+(`PARKED:` marker), what may live outside git, how to record a deploy hold (`HOLD:` next to the tag), and the
+checklist for a new LAN hostname (`.local` + `.home.arpa`). First step every time: check live silences and alerts
+(S0) before concluding anything about what is muted or mailed.
 
 ## microk8s addons: never disable ingress, metallb or cert-manager
 
@@ -89,7 +96,7 @@ picked up automatically.
 | scrape-stack-dev | `dwilson2547/scrape_stack` | `dev` | `scrapestack-dev` | `values-dev.yaml` |
 | danwiki (https://danwiki.danwils.com) | `dwilson2547/DanWiki` | `main` | `danwiki` | `values.yaml` |
 | photo-dump (https://photo-dump.danwils.com) | `dwilson2547/photo_dump` | `main` | `photo-dump` | `values-prod.yaml` |
-| photo-dump-dev (0 replicas) | `dwilson2547/photo_dump` | `dev` | `photo-dump-dev` | `values-dev.yaml` |
+| photo-dump-dev | `dwilson2547/photo_dump` | `dev` | `photo-dump-dev` | `values-dev.yaml` |
 | dxf-converter (https://dxf-converter.danwils.com) | `dwilson2547/dxf-converter` | `main` | `dxf-converter` | `values.yaml` |
 | scrape-job-manager (scraper operator; CRDs cluster-wide) | `dwilson2547/scrape_job_manager` | `main` | `scrape-job-manager` | `values-prod.yaml` |
 | robo-services, build-sim | own repos | `main` | own | see `argocd/` |

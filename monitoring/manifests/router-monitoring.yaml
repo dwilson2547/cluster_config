@@ -4,6 +4,7 @@
 # packet inspection, both invisible without this. Background:
 # docs/machines/2026_10_20_plex_owner_token_transcoder_codec_injection.md.
 #
+# PARKED: 2026-11-28 (docs/operating_standard.md S2). Enable when: the RB5009 cutover is done; then replicas: 1.
 # NOT YET LIVE: targets 192.168.0.1, the router's post-cutover LAN address (mktxp-router secret).
 # Cutover hasn't happened yet: the router is still bench-only on 192.168.88.1 (ether8), which this
 # cluster can't reach. Until then the Deployment runs 0 replicas: no pod means no scrape target, so

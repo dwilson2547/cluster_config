@@ -4,6 +4,8 @@ Prometheus rules come from kube-prometheus-stack (`monitoring/helm-values/promet
 PrometheusRules in this repo. Alertmanager mails dwilson2547@gmail.com through Gmail SMTP (secret
 `alertmanager-smtp`, key `SMTP_PASSWORD`, copied into each namespace that holds an AlertmanagerConfig).
 
+Muting an alert (silence, park, or git change) follows `docs/operating_standard.md` S0/S1.
+
 ## Routing
 
 | Config | Namespace | Mails |
