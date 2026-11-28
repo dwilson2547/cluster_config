@@ -1,3 +1,10 @@
+## 2026-11-28 - monitoring: mute the Ampere box while it's shut down
+
+### Changed
+- `monitoring/manifests/cluster-alerts.yaml`: alerts from jobs `ampere-node` / `ampere-process` go to the `null`
+  receiver. The box is off on purpose, and its TargetDown alerts had been mailing daily since 2026-11-22. Delete
+  the route when it's back in service.
+
 ## 2026-11-28 - homepage links on home.arpa; router metrics parked at 0 replicas
 
 ### Changed

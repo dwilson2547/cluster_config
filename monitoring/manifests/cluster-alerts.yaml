@@ -33,6 +33,11 @@ spec:
       - receiver: "null"
         matchers:
           - {name: alertname, matchType: "=~", value: "Watchdog|InfoInhibitor"}
+      # Ampere Altra box: shut down on purpose (2026-11), so its scrape jobs are down and every alert from them is
+      # muted. Delete this route when it's back in service.
+      - receiver: "null"
+        matchers:
+          - {name: job, matchType: "=~", value: "ampere-node|ampere-process"}
       - receiver: triage
         matchers:
           - {name: alertname, matchType: "=~", value: "ScrapeJobFailing|ScrapeJobStale|ScrapeJobSuspended"}
