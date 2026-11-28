@@ -1,0 +1,70 @@
+# The telemetry pipeline (robotics/robo-services): Iggy raw topics -> archive writer -> Parquet, and the
+# consumers behind it. Metrics come from the services through the OTel collector (docs/alerting.md).
+# Critical ones are the ways data can be lost for good: Iggy keeps 14 days, so the archive writer must not
+# fall behind or fail quietly. Pods down or crashlooping are already covered by the chart's alerts.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: robo-pipeline-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: robo-archive
+      rules:
+        - alert: ArchiveWriterSilent
+          expr: absent_over_time(robo_archive_polls_total{exported_job="archive-writer"}[10m])
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The telemetry archive writer has reported nothing for 15 minutes"
+            description: >-
+              Nothing is being archived, or its metrics no longer arrive. Check
+              `kubectl -n robo-services logs deploy/parquet-archive-writer` and the otel-collector.
+        - alert: ArchiveUploadFailing
+          expr: sum by (topic) (increase(robo_archive_upload_failures_total[10m])) > 0
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Archive uploads for {{ $labels.topic }} have been failing for 10 minutes"
+            description: >-
+              The records stay in Iggy and are retried; check the object store and the writer's log.
+        - alert: ArchiveWriterBehind
+          expr: max by (topic) (robo_consumer_backlog{reader="archive-writer"}) > 100000
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "The archive writer is {{ $value }} records behind on {{ $labels.topic }}"
+            description: "Anything not archived within Iggy's 14 day retention is lost."
+        - alert: ArchiveWriterStalled
+          expr: >-
+            max by (topic) (robo_consumer_backlog{reader="archive-writer"}) > 0
+            and on (topic) sum by (topic) (increase(robo_archive_records_total[15m])) == 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.topic }} has records waiting and none were archived for 30 minutes"
+            description: "Check `kubectl -n robo-services logs deploy/parquet-archive-writer`."
+        - alert: ArchiveRecordsLost
+          expr: sum by (topic) (increase(robo_archive_lost_records_total[1h])) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "Records on {{ $labels.topic }} were deleted before they were archived"
+            description: "The writer's log names the offsets. The phone may still hold the drive's frame log."
+    - name: robo-consumers
+      rules:
+        # mailed by name in cluster-alerts.yaml
+        - alert: PipelineConsumerBehind
+          expr: max by (reader, topic) (robo_consumer_backlog{reader!="archive-writer"}) > 50000
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.reader }} is {{ $value }} messages behind on {{ $labels.topic }}"
+            description: "Drive data and summaries are late. Check the service's log in robo-services."
