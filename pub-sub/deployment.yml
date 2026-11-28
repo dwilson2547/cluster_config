@@ -204,7 +204,7 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: kreceiver
-          image: dwilson2547/kreceiver-proto:20261117-donglegps-v2
+          image: dwilson2547/kreceiver-proto:20261128-batch-v1
           imagePullPolicy: IfNotPresent
           command:
             - python
