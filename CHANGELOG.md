@@ -1,3 +1,16 @@
+## 2026-11-29 - docs: LAN names and VPN access; router monitoring; pointers
+
+### Added
+- `docs/lan_dns_and_vpn.md`: `.local` and `home.arpa`, coredns-local, Tailscale subnet routing, and split DNS (kept
+  in the Tailscale admin console, not git). Also the Helm twin-host pattern, and which settings must name both
+  hosts.
+- `docs/alerting.md`: a Router (RB5009) section (mktxp, its two alerts, parked until cutover). The Ampere section
+  says how it's muted while off and where to check (live silences), without copying them.
+
+### Changed
+- `docs/operating_standard.md`: Tailscale split DNS added to S3's list of state outside git; S5 links the new doc.
+- `CLAUDE.md`: Key Ingress Hostnames notes the `.home.arpa` twin of every `.local` host.
+
 ## 2026-11-29 - offsite-backup: monthly restore test of the bucket copy; Syncthing mirror dropped
 
 ### Added

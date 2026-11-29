@@ -93,6 +93,7 @@ Only these may live in the cluster without being in git, and each has a document
 | authentik group membership | the blueprint headers say so |
 | Alertmanager silences | S1 |
 | Postgres databases and roles created by hand | the consuming app's values comments |
+| Tailscale split DNS (`home.arpa` → `192.168.0.61`), in the Tailscale admin console | `docs/lan_dns_and_vpn.md` |
 
 Anything else done live (`kubectl scale`, `kubectl edit`, toggling auto-sync or a sync window in the Argo UI) is
 drift. In the same session, either commit it or put it back. Pausing auto-sync is done in git: set
@@ -116,7 +117,8 @@ release. A hold that only lasts the session can stay in chat.
 ## S5. Adding a LAN service (hostname)
 
 A LAN service is reachable as `<name>.local` (LAN, mDNS-adjacent) **and** `<name>.home.arpa` (also over Tailscale:
-split DNS `home.arpa` → `192.168.0.61`). Every new one needs all of these:
+split DNS `home.arpa` → `192.168.0.61`; how it fits together: `docs/lan_dns_and_vpn.md`). Every new one needs all of
+these:
 
 1. **DNS:** an A record → `192.168.0.60` (Traefik LAN) in the right `.local` zone, and in the `home.arpa` zone, in
    `dns/dns.yaml`. Bump each zone's serial.

@@ -107,10 +107,30 @@ node_exporter's settings are `monitoring/hosts/ampere/prometheus-node-exporter.d
 volumes are at `/mnt/data1` and `/mnt/data2`.
 The dashboard is "Ampere Altra (CPU box)" (generator `monitoring/dashboards/gen_ampere_node.py`).
 
+**When it's off on purpose** (it is often switched off while the user is away), its alerts are muted with
+Alertmanager silences, never in git (`docs/operating_standard.md` S1). Whether it's muted right now, and until when,
+is in the live silences (S0), not here.
+
 Host alerts beyond the chart's `TargetDown` (rule `ampere-alerts` in the same manifest): `AmpereDriveHot` and
 `AmpereDriveMissing`, both waiting 10 minutes. The dashboard's State panel reads IDLE when
 total busy CPU is under 0.5 cores (background measured 0.03 on 2026-11-10). It counts cores, not percent, because one
 single-threaded job is under 1% of 128 cores but still about 1 core.
+
+## Router (RB5009) — parked
+
+`monitoring/manifests/router-monitoring.yaml` scrapes the router through mktxp (MikroTik API exporter) for the
+signals the 2026-10 Plex compromise showed only at the router: connection-table pressure and CPU from packet
+inspection.
+
+| Alert | Fires when | Mailed |
+|---|---|---|
+| `RouterConnectionCountHigh` | `mktxp_ip_connections_total` > 2000 for 10m (a first guess; the one known normal value is 233) | yes (critical) |
+| `RouterCPUSaturated` | `mktxp_system_cpu_load` > 80 for 15m | yes (critical) |
+
+**Parked (`PARKED:` line, `replicas: 0`) until the router cutover.** The router is still bench-only on
+192.168.88.1, which the cluster can't reach. mktxp crash-looped against the post-cutover address 192.168.0.1 and
+alerted, so it was scaled to 0 on 2026-11-28 (user). With no pod there is no target and no alert. After cutover, set
+`replicas: 1` and re-tune the connection threshold from a few weeks of real data.
 
 ## Telemetry pipeline (robo-services)
 

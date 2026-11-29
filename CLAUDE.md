@@ -144,6 +144,9 @@ Contains legacy and one-off manifests that predate the ArgoCD setup (postgres, b
 
 ## Key Ingress Hostnames
 
+Every `.local` host below also answers as `.home.arpa` (e.g. `home.cluster.home.arpa`), the only form that works
+over Tailscale: `docs/lan_dns_and_vpn.md`.
+
 | Host | Service |
 |---|---|
 | `argocd.local` | ArgoCD UI (LAN; SSO or local admin break-glass) |
