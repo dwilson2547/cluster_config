@@ -9,8 +9,10 @@ Two jobs copy to the same MEGA S4 bucket (`cluster-backup`), so a loss of the wh
 
 The buckets skip the share because walking part-images' ~6.9M files there stalls Tower's NFS for every client
 (`docs/issues/2026_10_18_unraid_nfs_v41_client_wedge.md`, "Recurrence"). restic snapshots from before 2026-10-23
-still contain `objects/`, including part-images, until `forget` ages them out (6 monthly). Syncthing separately
-mirrors the share to other sites.
+still contain `objects/`, including part-images, until `forget` ages them out (6 monthly). There is no other
+offsite copy: a Syncthing mirror of the share to family and friends' houses was planned and dropped (user,
+2026-11-29). It would have put the plain local bucket copies, photo-dump's family photos among them, in other
+people's houses.
 
 ## What runs (restic)
 
@@ -62,6 +64,19 @@ Alert `OffsiteBackupObjectsStale` fires after 2 days without success (failed run
 Restore: configure the `s4` and `s4crypt` remotes as in the CronJob (with the plain password and salt) and copy back, e.g.
 `rclone copy s4crypt:current/part-images dst:part-images`. `rclone cryptcheck aistor:<b> s4crypt:current/<b>`
 compares the copy with the bucket without downloading it.
+
+## Restore test (buckets)
+
+CronJob `offsite-restore-test` (`offsite-backup/restore-test.yaml`, the 8th of each month at noon ET) checks
+`photo-dump-prod`, `nodewright` and `photo-dump-dev`. part-images is left out: it has ~6.9M objects and is scraped
+data. For each bucket:
+1. **Complete.** It lists the bucket and `s4crypt:current/<bucket>` and requires every object older than 3 days in
+   the copy, at the same size. It uses listings only, never one request per object.
+2. **Restorable.** It downloads 50 random objects from the copy, decrypts them, and compares them byte for byte
+   with the originals (`rclone check --download`). This proves the crypt password and salt still open the copy.
+
+A failed run alerts as `OffsiteBackupJobFailed`, and no pass in 40 days as `OffsiteBackupRestoreTestStale`. Run
+one now with `kubectl -n offsite-backup create job --from=cronjob/offsite-restore-test restore-test-manual`.
 
 ## Restore (restic)
 

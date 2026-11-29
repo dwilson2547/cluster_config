@@ -1,0 +1,118 @@
+# Monthly restore test of the offsite bucket copy (objects.yaml), like postgres's restore test does for its dumps
+# (runbook: docs/offsite_backup.md, "Restore test"). Per bucket in TEST_BUCKETS:
+#   1. Complete: list the bucket and its encrypted copy (listings only: per-object requests are what MEGA blocks) and
+#      require every object older than MIN_AGE in the copy, at the same size.
+#   2. Restorable: download SAMPLE random objects from the copy, decrypt them, and compare them byte for byte with
+#      the originals (rclone check --download). This is the part that proves the crypt keys and the copy work.
+# part-images is left out: ~6.9M objects to list twice, and it is scraped data. Same secrets as objects.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: offsite-restore-test-script
+  namespace: offsite-backup
+data:
+  restore-test.sh: |
+    #!/bin/sh
+    set -eu
+    set -o pipefail            # a failed listing must fail the run, not compare as an empty bucket
+    failed=""
+    for entry in $TEST_BUCKETS; do
+      b=${entry#*:}
+      echo "== $b"
+      src=/tmp/$b.src dst=/tmp/$b.dst
+      # path;size, sorted the same way on both sides. Only objects old enough that the nightly copy has had its runs.
+      rclone lsf -R --files-only --format ps --separator ';' --min-age "$MIN_AGE" "$entry" | LC_ALL=C sort > "$src"
+      rclone lsf -R --files-only --format ps --separator ';' "s4crypt:current/$b" | LC_ALL=C sort > "$dst"
+      missing=$(LC_ALL=C comm -23 "$src" "$dst" | wc -l)
+      echo "   complete: $(wc -l < "$src") objects older than $MIN_AGE, $missing missing or a different size offsite"
+      if [ "$missing" -gt 0 ]; then
+        LC_ALL=C comm -23 "$src" "$dst" | head -20 | sed 's/^/   missing: /' || true    # head closes early
+        failed="$failed $b(missing:$missing)"
+      fi
+      cut -d';' -f1 "$src" | shuf -n "$SAMPLE" > "/tmp/$b.sample"
+      if [ -s "/tmp/$b.sample" ]; then
+        if rclone check "$entry" "s4crypt:current/$b" --files-from "/tmp/$b.sample" --download --one-way \
+            --transfers 4 --checkers 4 > "/tmp/$b.check" 2>&1; then
+          echo "   restorable: $(wc -l < "/tmp/$b.sample") random objects downloaded, decrypted and identical"
+        else
+          tail -20 "/tmp/$b.check" | sed 's/^/   /'
+          failed="$failed $b(restore)"
+        fi
+      fi
+    done
+    if [ -n "$failed" ]; then
+      echo "FAILED:$failed"
+      exit 1
+    fi
+    echo "restore test passed"
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: offsite-restore-test
+  namespace: offsite-backup
+  labels:
+    app: offsite-restore-test
+spec:
+  # The 8th at noon ET: away from the nightly copy (04:30), Wednesday's full sync and Sunday's restic run.
+  schedule: "0 12 8 * *"
+  timeZone: "America/New_York"
+  concurrencyPolicy: Forbid
+  startingDeadlineSeconds: 86400
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 21600
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsUser: 65534
+            runAsGroup: 65534
+          containers:
+            - name: rclone
+              image: rclone/rclone:1.71.1
+              imagePullPolicy: IfNotPresent
+              command: ["/bin/sh", "/scripts/restore-test.sh"]
+              env:
+                - {name: TEST_BUCKETS, value: "aistor:photo-dump-prod aistor:nodewright aistor:photo-dump-dev"}
+                # 50 photos are ~225 MB down from MEGA: nothing against the transfer quota.
+                - {name: SAMPLE, value: "50"}
+                - {name: MIN_AGE, value: "3d"}
+                - {name: HOME, value: /tmp}
+                - {name: RCLONE_CONFIG, value: /tmp/rclone.conf}
+                - {name: RCLONE_CONFIG_AISTOR_TYPE, value: s3}
+                - {name: RCLONE_CONFIG_AISTOR_PROVIDER, value: Minio}
+                - {name: RCLONE_CONFIG_AISTOR_ENDPOINT, value: "http://192.168.0.10:30320"}
+                - name: RCLONE_CONFIG_AISTOR_ACCESS_KEY_ID
+                  valueFrom: {secretKeyRef: {name: offsite-objects, key: AISTOR_ACCESS_KEY}}
+                - name: RCLONE_CONFIG_AISTOR_SECRET_ACCESS_KEY
+                  valueFrom: {secretKeyRef: {name: offsite-objects, key: AISTOR_SECRET_KEY}}
+                - {name: RCLONE_CONFIG_S4_TYPE, value: s3}
+                - {name: RCLONE_CONFIG_S4_PROVIDER, value: Other}
+                - {name: RCLONE_CONFIG_S4_ENDPOINT, value: "https://s3.ca-montreal-1.megas4.com"}
+                - {name: RCLONE_CONFIG_S4_REGION, value: ca-montreal-1}
+                - name: RCLONE_CONFIG_S4_ACCESS_KEY_ID
+                  valueFrom: {secretKeyRef: {name: offsite-backup-restic, key: AWS_ACCESS_KEY_ID}}
+                - name: RCLONE_CONFIG_S4_SECRET_ACCESS_KEY
+                  valueFrom: {secretKeyRef: {name: offsite-backup-restic, key: AWS_SECRET_ACCESS_KEY}}
+                - {name: RCLONE_CONFIG_S4CRYPT_TYPE, value: crypt}
+                - {name: RCLONE_CONFIG_S4CRYPT_REMOTE, value: "s4:cluster-backup/objects"}
+                - name: RCLONE_CONFIG_S4CRYPT_PASSWORD
+                  valueFrom: {secretKeyRef: {name: offsite-objects, key: CRYPT_PASSWORD}}
+                - name: RCLONE_CONFIG_S4CRYPT_PASSWORD2
+                  valueFrom: {secretKeyRef: {name: offsite-objects, key: CRYPT_PASSWORD2}}
+              resources:
+                requests: {cpu: 100m, memory: 256Mi}
+                limits: {memory: 1Gi}
+              volumeMounts:
+                - {name: scripts, mountPath: /scripts}
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: scripts
+              configMap: {name: offsite-restore-test-script}
+            - name: tmp
+              emptyDir: {sizeLimit: 2Gi}

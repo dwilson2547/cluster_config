@@ -1,3 +1,16 @@
+## 2026-11-29 - offsite-backup: monthly restore test of the bucket copy; Syncthing mirror dropped
+
+### Added
+- `offsite-backup/restore-test.yaml`: CronJob `offsite-restore-test`, on the 8th of each month at noon ET, for
+  photo-dump-prod, nodewright and photo-dump-dev. It compares the listings of each bucket and its encrypted MEGA copy,
+  so every object older than 3 days must be there at the same size. It then downloads 50 random objects, decrypts
+  them and compares them byte for byte with the originals. part-images is left out: ~6.9M objects, scraped data.
+- Alert `OffsiteBackupRestoreTestStale`: no pass in 40 days. Failed runs alert as `OffsiteBackupJobFailed`.
+
+### Changed
+- `docs/offsite_backup.md`: the restore test, and a correction. The doc said Syncthing mirrors the backup share;
+  that was only ever planned, and is now dropped (user).
+
 ## 2026-11-28 - web-workflows auto-sync on; rtk2go-relay parked; silences have no maximum length
 
 ### Changed

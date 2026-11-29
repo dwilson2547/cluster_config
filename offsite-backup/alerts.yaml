@@ -56,6 +56,19 @@ spec:
             description: >-
               The nightly run (04:30 ET) is not starting or not succeeding. Check
               `kubectl -n offsite-backup get jobs,cronjobs -l app=offsite-objects`.
+        - alert: OffsiteBackupRestoreTestStale
+          # Monthly (restore-test.yaml, the 8th). A failed run is OffsiteBackupJobFailed; this catches one that never runs.
+          expr: >-
+            time() - kube_cronjob_status_last_successful_time{namespace="offsite-backup", cronjob="offsite-restore-test"} > 40*86400
+            or (kube_cronjob_info{namespace="offsite-backup", cronjob="offsite-restore-test"}
+            unless on(namespace, cronjob) kube_cronjob_status_last_successful_time{namespace="offsite-backup", cronjob="offsite-restore-test"})
+          for: 2d
+          labels:
+            severity: critical
+          annotations:
+            summary: "Offsite bucket restore test has not passed in over 40 days"
+            description: >-
+              Check `kubectl -n offsite-backup get jobs -l app=offsite-restore-test` and the last job's log.
         - alert: OffsiteBackupSuspended
           expr: kube_cronjob_spec_suspend{namespace="offsite-backup"} == 1
           labels:
