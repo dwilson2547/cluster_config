@@ -10,8 +10,8 @@ see what an earlier one had done. Agents follow this; deviations need the user's
 |---|---|---|---|
 | Muting a host that is off on purpose | Alertmanager silences, created by an earlier session; nothing recorded in git | silences `06935b67`, `18608f54` (Ampere, "back ~2026-11-29") | A later session didn't check the silences, assumed alerts were mailing, and added a permanent `null` route in git (`efc617f`). That route would have kept muting Ampere after it came back. Reverted in `bce23b6`. |
 | Silencing a component that isn't deployed yet | `replicas: 0` with a "NOT YET LIVE" header saying when to enable it | `monitoring/manifests/router-monitoring.yaml` (mktxp) | Nothing went wrong. This is the pattern to copy. |
-| Same, older | `replicas: 0` with no comment | `rtk-caster/deployment.yml` `rtk2go-relay` | There is no record of why it is off or when it should come back. |
-| Turning off auto-sync | Turned off live (`automated.enabled: false`); git still says automated | `argocd/web-workflows.yaml` vs `kubectl get application web-workflows` | Drift with no reason recorded. Sessions found the app OutOfSync and had to work around it. |
+| Same, older | `replicas: 0` with no comment | `rtk-caster/deployment.yml` `rtk2go-relay` | There was no record of why it was off. The user knew (the base station firmware was never flashed), but no agent could. It now has a `PARKED:` line. Projects can pause for 6+ months, so the reason has to be in the manifest. |
+| Turning off auto-sync | Turned off live (`automated.enabled: false`); git still says automated | `argocd/web-workflows.yaml` vs `kubectl get application web-workflows` | Drift with no reason recorded. Sessions found the app OutOfSync and had to work around it. The cause: on the desktop, auto-sync is turned off for an app's first deploy (user, 2026-11-28; the reason is forgotten). Git didn't set `enabled`, so the root app's merge kept the live `false`. Fixed 2026-11-28 with an explicit `enabled: true`; nothing was out of sync, so prod didn't change. |
 | Manual sync | Declared in git (no `automated`) | `argocd/timescaledb.yaml` | Fine in itself, but `CLAUDE.md` said every app auto-syncs. |
 | Holding a prod deploy | The user said so in chat ("don't deploy anything to prod yet") | photo-dump, 2026-11-28 | The hold existed only in that session. Another session bumping the tag would not have known about it. |
 | Adding a LAN hostname | Learned by doing, across 7 repos | the home.arpa rollout, 2026-11-28 | Pieces were easy to miss: DNS records, the ingress twin, CORS and allowed-host env vars, homepage links. `search.home.arpa` had no DNS record at first. |
@@ -47,10 +47,12 @@ mute by scaling a live exporter down, deleting a PrometheusRule by hand, or edit
 
 **A silence** must have:
 - **matchers** as narrow as the reason: the host's `job`/`instance`, never just `alertname=TargetDown`;
-- **an end of at most 14 days**, extended deliberately when the reason lasts longer. When it lapses, the alerts come
-  back on their own as the reminder. An open-ended reason ("until I'm back") gets an end date anyway;
+- **an end that matches the reason, with no cap**: the expected return date when there is one, otherwise open-ended
+  (`endsAt` far out, e.g. 10 years). Projects pause for 6+ months, so a cap would only make alerts come back for
+  nothing. Because an open silence never reminds anyone, its comment must say what ends it, and S0 makes every
+  session read it;
 - **createdBy:** `claude` for an agent, the user's name otherwise;
-- **a comment** in the form `<what> <why>; expected back <when or "unknown">. Set <date> by <who>.` Extending one
+- **a comment** in the form `<what> <why>; ends when <condition>, expected <date or "unknown">. Set <date> by <who>.` Extending one
   appends `Extended <date> to <end>: <why>.`
 
 Create or extend through the API, keeping the ID when extending so there's one record:
@@ -93,8 +95,10 @@ Only these may live in the cluster without being in git, and each has a document
 | Postgres databases and roles created by hand | the consuming app's values comments |
 
 Anything else done live (`kubectl scale`, `kubectl edit`, toggling auto-sync or a sync window in the Argo UI) is
-drift. In the same session, either commit it or put it back. Pausing auto-sync is done in git: remove
-`automated:`, with a comment saying why and when it goes back on.
+drift. In the same session, either commit it or put it back. Pausing auto-sync is done in git: set
+`automated.enabled: false` with a comment saying why and when it goes back on. Every field you might toggle has to
+be set explicitly in git, because the root app's merge keeps live values for fields git leaves out. If an app had
+auto-sync off for its first deploy, turn it back on in git once that deploy is healthy.
 
 ## S4. Holding a deploy
 
@@ -128,9 +132,7 @@ split DNS `home.arpa` → `192.168.0.61`). Every new one needs all of these:
 
 Public (`*.danwils.com`) services follow `CLAUDE.md` "Public vs internal ingress" instead.
 
-## Open items (need the user)
+## Decisions
 
-- `web-workflows`: auto-sync is off live, but git says automated. Why, and should git say so (S3)?
-- `rtk2go-relay`: why is it at `replicas: 0`, and when should it run? Until that's known it gets no `PARKED:` line,
-  because a reason can't be invented.
-- The 14-day silence cap is a proposal. Change it here if a different number fits.
+- 2026-11-28: no maximum silence length (user). Projects pause for 6+ months; the silence's comment and S0 replace a
+  forced expiry.

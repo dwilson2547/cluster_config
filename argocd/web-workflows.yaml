@@ -17,6 +17,8 @@ spec:
     namespace: web-workflows
   syncPolicy:
     automated:
+      # Explicit: a field git doesn't set survives a UI toggle (the first deploy left it false until 2026-11-28).
+      enabled: true
       prune: true
       selfHeal: true
     syncOptions:

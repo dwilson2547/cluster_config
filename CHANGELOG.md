@@ -1,9 +1,21 @@
+## 2026-11-28 - web-workflows auto-sync on; rtk2go-relay parked; silences have no maximum length
+
+### Changed
+- `argocd/web-workflows.yaml`: `automated.enabled: true`, set explicitly. Auto-sync had been off live since its first
+  deploy, and git didn't set the field, so the root app kept the live `false`. Before the change the app was Synced at
+  `main` HEAD (`106c06b`) with no resource out of sync, so turning auto-sync on deploys nothing new.
+- `rtk-caster/deployment.yml`: `rtk2go-relay` has a `PARKED:` line. The base station firmware was never flashed, and
+  `rtk-caster-secret` has no `rtk2go_*` keys.
+- `docs/operating_standard.md`: the 14-day silence cap is dropped (the user's decision; projects pause for 6+ months).
+  A silence ends with its reason, or is open-ended, and its comment says what ends it. S3 now says to set any field you
+  might toggle explicitly in git.
+
 ## 2026-11-28 - docs: operating standard for muting, parking, out-of-git state, holds and LAN hostnames
 
 ### Added
 - `docs/operating_standard.md`: what went wrong (the Ampere mute added on top of existing silences, an unexplained
   `replicas: 0`, auto-sync turned off live with no record, a deploy hold kept only in chat) and the rules that follow
-  from it. Check live silences first (S0). Temporary mutes are silences with at most 14 days and a set comment form
+  from it. Check live silences first (S0). Temporary mutes are silences with a set comment form (the 14-day cap was later dropped)
   (S1). Parked components get a `PARKED:` line (S2). A fixed list of what may live outside git (S3). Deploy holds go
   next to the image tag as `HOLD:` (S4). A checklist for new LAN hostnames on `.local` plus `.home.arpa` (S5).
 - `CLAUDE.md` points to it. The "all apps auto-sync" claim is corrected (timescaledb syncs manually), as is

@@ -378,6 +378,9 @@ spec:
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  # PARKED: 2026-11-28 (docs/operating_standard.md S2). The RTK base station firmware was never flashed (user, 2026-11-28),
+  # and rtk-caster-secret has no rtk2go_* keys yet. Enable when: the base station streams BASE1 to the local caster and
+  # rtk2go_host/port/mountpoint/source_password are in the secret; then replicas: 1.
   name: rtk2go-relay
   namespace: rtk-caster
   annotations:
