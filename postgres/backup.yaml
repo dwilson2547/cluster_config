@@ -61,6 +61,13 @@ metadata:
   name: postgres-backup-scripts
   namespace: postgres
 data:
+  # The databases the nightly dump covers, and so the ones the restore test must restore: one list for both
+  # scripts (docs/issues/2026_12_01_restore_test_shm_and_stale_dir.md).
+  list-databases.sql: |
+    SELECT datname FROM pg_database
+    WHERE NOT datistemplate AND datallowconn AND datname <> 'postgres'
+      AND left(datname, 14) <> '_restore_test_'
+    ORDER BY 1;
   backup.sh: |
     #!/bin/bash
     # Generic single-instance backup script. Driven by env:
@@ -82,7 +89,7 @@ data:
       instance_failures=$((instance_failures + 1))
     fi
 
-    if ! dbs=$(psql -h "$PGHOST" -At -c "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn AND datname <> 'postgres' AND left(datname, 14) <> '_restore_test_' ORDER BY 1"); then
+    if ! dbs=$(psql -h "$PGHOST" -At -f /scripts/list-databases.sql); then
       echo "[$INSTANCE_DIR] FAILED: database enumeration"
       exit 1
     fi
@@ -143,9 +150,26 @@ data:
       exit 1
     fi
 
+    # Test the databases on the server, from the list the nightly dump uses. Walking the share's directories
+    # instead failed on 2026-11-29: photo_dump was renamed on 2026-10-25, and the directory its last dump
+    # left behind went empty when that dump aged out 28 days later.
+    if ! dbs=$(psql -h "$PGHOST" -At -f /scripts/list-databases.sql); then
+      echo "[$INSTANCE_DIR] FAILED: database enumeration"
+      exit 1
+    fi
     for dbdir in "$ROOT/$INSTANCE_DIR"/*/; do
       db=$(basename "$dbdir")
-      if [ ! -d "$dbdir" ] || ! ls "$dbdir" >/dev/null; then
+      grep -qxF "$db" <<<"$dbs" || echo "[$INSTANCE_DIR] $db: skipped, no longer on the server"
+    done
+
+    for db in $dbs; do
+      dbdir="$ROOT/$INSTANCE_DIR/$db/"
+      if [ ! -d "$dbdir" ]; then
+        echo "[$INSTANCE_DIR] $db: FAILED, on the server but no backup directory"
+        FAILURES=$((FAILURES + 1))
+        continue
+      fi
+      if ! ls "$dbdir" >/dev/null; then
         echo "[$INSTANCE_DIR] $db: FAILED, cannot read $dbdir"
         FAILURES=$((FAILURES + 1))
         continue
@@ -154,7 +178,7 @@ data:
       dump=""
       [ "${#dumps[@]}" -gt 0 ] && dump=$(ls -1t "${dumps[@]}" | head -n 1)
       if [ -z "$dump" ]; then
-        # The nightly dump runs before this test, so a database directory without dumps lost them.
+        # The nightly dump runs before this test, so a database on the server without dumps has no backup.
         echo "[$INSTANCE_DIR] $db: FAILED, no dumps found"
         FAILURES=$((FAILURES + 1))
         continue
@@ -187,7 +211,7 @@ data:
       exit 1
     fi
     if [ "$TESTED" -eq 0 ]; then
-      echo "restore test FAILED: no databases found under $ROOT/$INSTANCE_DIR"
+      echo "restore test FAILED: no databases on $PGHOST"
       exit 1
     fi
     echo "restore test completed cleanly ($TESTED databases tested)"
