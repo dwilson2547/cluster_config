@@ -41,6 +41,8 @@ Anything that names its own origin needs both hosts:
 - Homepage's `HOMEPAGE_ALLOWED_HOSTS`.
 - Iggy's `IGGY_HTTP_CORS_ALLOWED_ORIGINS_1`, and iggy-web's `PUBLIC_IGGY_API_URL` (now the home.arpa API).
 - gyopart's `CORS_ORIGINS`.
+- photo-dump dev's authentik callback and logout URIs (`authentik/blueprints/photo-dump.yaml`). The app returns a
+  sign-in to the host it started on (`OIDC_ALT_HOSTS`): the sign-in state is in a cookie that belongs to one host.
 
 Homepage links use `home.arpa`, so the dashboard works on the LAN and over the VPN alike.
 
