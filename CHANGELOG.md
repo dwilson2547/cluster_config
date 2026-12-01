@@ -1,3 +1,15 @@
+## 2026-12-01 - postgres: restore tests pass again; pgvector gets a real /dev/shm
+
+### Fixed
+- Both weekly restore tests failed on 2026-11-29; the nightly dumps were fine. Write-up:
+  `docs/issues/2026_12_01_restore_test_shm_and_stale_dir.md`.
+- `postgres/postgres.yaml`: `postgres-pgvector` and `postgres-pgvector-dev` mount a memory-backed `/dev/shm`
+  (512Mi). The 64M default failed the parallel HNSW index build in `slashdot_news`'s restore, and would have
+  failed a real restore the same way.
+- `postgres/backup.yaml`: `restore-test.sh` tests the databases on the server instead of the directories on
+  the share. `list-databases.sql` in the scripts ConfigMap is the one list both scripts read. A renamed
+  database's leftover directory (v17 `photo_dump`, renamed 2026-10-25) is now `skipped`, not a failure.
+
 ## 2026-11-29 - docs: LAN names and VPN access; router monitoring; pointers
 
 ### Added

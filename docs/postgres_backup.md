@@ -173,6 +173,15 @@ kubectl -n postgres create job --from=cronjob/postgres-backup backup-manual-$(da
   (`docs/issues/2026_10_18_unraid_nfs_v41_client_wedge.md`)
 - The restore test treats an unreadable share or database directory as a failure. Before
   2026-10-18 it skipped them silently and could report a partial test as `completed cleanly`
+- The restore test tests the databases on the server (`list-databases.sql`, the same list the nightly dump
+  uses), not the directories on the share. A directory for a renamed or dropped database is logged as
+  `skipped`; the dumps in it are kept until retention removes them, the directory stays. Before 2026-12-01
+  the test walked directories and failed 28 days after a rename
+  (`docs/issues/2026_12_01_restore_test_shm_and_stale_dir.md`)
+- The pgvector pods need a memory-backed `/dev/shm` (512Mi `emptyDir`): a parallel HNSW build allocates a
+  shared segment of about `maintenance_work_mem`, and the 64M container default fails the restore with
+  `could not resize shared memory segment ... No space left on device`. Raising `maintenance_work_mem`
+  past ~450 MB means raising the `sizeLimit` with it (same issue doc)
 
 ## When the backup share hangs
 
