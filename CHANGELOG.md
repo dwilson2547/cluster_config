@@ -1,3 +1,10 @@
+## 2026-12-01 - authentik: photo-dump dev sign-in from home.arpa
+
+### Fixed
+- `authentik/blueprints/photo-dump.yaml`: dev's `photo-dump-dev.home.arpa` callback and logout URIs, next to the
+  `.local` ones. Signing in from home.arpa came back to `.local` and failed ("State not equal in request and
+  response"); the app now sends the callback on the host the sign-in started from (photo-dump `OIDC_ALT_HOSTS`).
+
 ## 2026-12-01 - postgres: restore tests pass again; pgvector gets a real /dev/shm
 
 ### Fixed
