@@ -20,7 +20,7 @@ Command was: CREATE INDEX idx_story_embeddings_hnsw ON public.story_embeddings U
 [postgres-pgvector] slashdot_news: FAILED restore from slashdot_news-20261129-074001.dump
 ```
 
-v17 (`postgres-restore-test-29932440`), 17 databases OK:
+v17 (`postgres-restore-test-29932440`), 16 of 17 databases OK:
 
 ```
 [postgres] photo_dump: FAILED, no dumps found
