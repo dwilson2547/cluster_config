@@ -45,6 +45,14 @@ node's cores while its CPU is under half busy, for 20 minutes: the NFS client we
 (`docs/issues/2026_10_18_unraid_nfs_v41_client_wedge.md`). Backtested 2026-11-01 over 14 days: true only on
 k8s-worker1 during the 2026-10-22 wedge (6.5 h from 07:30Z).
 
+`CSIVolumeStatsFailing` (PrometheusRule `cluster-csi-alerts` in `cluster-alerts.yaml`, warning, mailed): kubelet's
+NodeGetVolumeStats calls to a CSI driver keep failing on a node (over 2 in 10 minutes, for 5 minutes), one alert per
+running or pending workload on that node that mounts a volume of that driver whose usage kubelet no longer reports
+there (labels `node`, `driver_name`, `namespace`, `persistentvolumeclaim`, `owner_kind`, `owner_name`). The signature
+of a stale mount (`web-scrapers/web-workflows/docs/issues/2026_12_05_tower_share_stale_mount_blocks_worker_rollout.md`).
+Backtested 2026-12-05 over 10 days: true only for web-workflows-worker on k8s-main during that event (16:55-17:15Z).
+Triaged by incident-operator's `csi-stale-mount` runbook.
+
 scrape-job-manager's own Jobs are left out of `KubeJobFailed`: they fail and retry as normal operation, and
 scrape-job-manager mails on its own (`ScrapeJob*` alerts stay unmailed for the same reason; `ScrapeOperatorDown` is
 critical and is mailed). A failed Job keeps `KubeJobFailed` firing until the Job is deleted.

@@ -49,7 +49,7 @@ spec:
           - name: alertname
             matchType: "=~"
             value: >-
-              KubePodCrashLooping|KubeNodeNotReady|KubeNodeUnreachable|KubeNodeReadinessFlapping|KubePersistentVolumeFillingUp|NodeFilesystemSpaceFillingUp|NodeFilesystemAlmostOutOfSpace|NodeMemoryHighUtilization|NodeClockNotSynchronising|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubeDeploymentRolloutStuck|KubeDaemonSetRolloutStuck|KubeJobFailed|TargetDown|NodeLoadHighCPUIdle|PipelineConsumerBehind
+              KubePodCrashLooping|KubeNodeNotReady|KubeNodeUnreachable|KubeNodeReadinessFlapping|KubePersistentVolumeFillingUp|NodeFilesystemSpaceFillingUp|NodeFilesystemAlmostOutOfSpace|NodeMemoryHighUtilization|NodeClockNotSynchronising|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubeDeploymentRolloutStuck|KubeDaemonSetRolloutStuck|KubeJobFailed|TargetDown|NodeLoadHighCPUIdle|CSIVolumeStatsFailing|PipelineConsumerBehind
   receivers:
     - name: "null"
     - name: email-direct
@@ -139,3 +139,73 @@ spec:
             description: >-
               Processes are stuck waiting, most often on an NFS mount that never answers. Pods mounting NFS volumes on
               this node will hang in ContainerCreating. Never test with a new NFS mount from a cluster node.
+---
+# A CSI volume's mount on a node went stale (2026-12-05: tower-share's SMB stage mount on k8s-main returned "stale
+# file handle"; web-workflows/docs/issues/2026_12_05_tower_share_stale_mount_blocks_worker_rollout.md). Pods already
+# running may keep working, but no new pod on that node can use the volume. The signal is kubelet's own: its
+# once-a-minute NodeGetVolumeStats call to the driver fails for every pod using the stale mount. Over the 10 days
+# Prometheus kept on 2026-12-05 no CSI call failed except in that event (32 failures, 16:51-17:14Z), so any steady
+# failure is worth a look. The metric names only the node and driver, so the rule joins kube-state-metrics to name
+# each running or pending workload on that node that mounts a volume of that driver and whose usage kubelet no
+# longer reports there (it stops while it can't stat the mount): Deployments by name (through the ReplicaSet),
+# anything else by its direct owner (StatefulSet, Job, a bare ReplicaSet, ...). Backtested over those 10 days: fires
+# once, for web-workflows-worker on k8s-main. Triaged by incident-operator's csi-stale-mount runbook, whose fix rolls the
+# workload so the node re-mounts the volume.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cluster-csi-alerts
+  namespace: monitoring
+  labels:
+    release: prometheus
+spec:
+  groups:
+    - name: cluster-csi
+      rules:
+        - alert: CSIVolumeStatsFailing
+          expr: >-
+            max by (node, driver_name, namespace, persistentvolumeclaim, owner_kind, owner_name) (
+              (
+                label_replace(
+                  kube_pod_spec_volumes_persistentvolumeclaims_info
+                    * on(namespace, pod) group_left(node, created_by_kind, created_by_name) kube_pod_info{node!=""}
+                    * on(namespace, persistentvolumeclaim) group_left(volumename) kube_persistentvolumeclaim_info
+                    * on(volumename) group_left(csi_driver)
+                        label_replace(max by (persistentvolume, csi_driver) (kube_persistentvolume_info{csi_driver!=""}),
+                                      "volumename", "$1", "persistentvolume", "(.+)")
+                    and on(namespace, pod) (kube_pod_status_phase{phase=~"Running|Pending"} == 1),
+                  "driver_name", "$1", "csi_driver", "(.+)")
+                * on(namespace, created_by_name) group_left(owner_kind, owner_name)
+                    label_replace(max by (namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{owner_kind="Deployment"}),
+                              "created_by_name", "$1", "replicaset", "(.+)")
+              or
+                label_replace(label_replace(
+                  label_replace(
+                  kube_pod_spec_volumes_persistentvolumeclaims_info
+                    * on(namespace, pod) group_left(node, created_by_kind, created_by_name) kube_pod_info{node!=""}
+                    * on(namespace, persistentvolumeclaim) group_left(volumename) kube_persistentvolumeclaim_info
+                    * on(volumename) group_left(csi_driver)
+                        label_replace(max by (persistentvolume, csi_driver) (kube_persistentvolume_info{csi_driver!=""}),
+                                      "volumename", "$1", "persistentvolume", "(.+)")
+                    and on(namespace, pod) (kube_pod_status_phase{phase=~"Running|Pending"} == 1),
+                  "driver_name", "$1", "csi_driver", "(.+)")
+                  unless on(namespace, created_by_name)
+                    label_replace(max by (namespace, replicaset, owner_kind, owner_name) (kube_replicaset_owner{owner_kind="Deployment"}),
+                              "created_by_name", "$1", "replicaset", "(.+)"),
+                  "owner_kind", "$1", "created_by_kind", "(.*)"), "owner_name", "$1", "created_by_name", "(.*)")
+              )
+              unless on(node, namespace, persistentvolumeclaim) kubelet_volume_stats_capacity_bytes{job="kubelet"}
+              and on(node, driver_name)
+              sum by (node, driver_name) (increase(csi_operations_seconds_count{job="kubelet", node!="",
+                  method_name="/csi.v1.Node/NodeGetVolumeStats", grpc_status_code!="OK"}[10m])) > 2
+            )
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.node }}: {{ $labels.driver_name }} volume stats failing; {{ $labels.owner_kind }} {{ $labels.namespace }}/{{ $labels.owner_name }} mounts {{ $labels.persistentvolumeclaim }}"
+            description: >-
+              kubelet can't stat a {{ $labels.driver_name }} volume on {{ $labels.node }}, most often because its
+              mount there went stale ("stale file handle"). New pods on that node that mount it fail to start.
+              The node re-mounts it only once no pod there uses it: roll the workload with no overlap (Recreate),
+              don't restart the CSI node plugin (mounts outlive it).
