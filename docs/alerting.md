@@ -56,6 +56,9 @@ Triaged by incident-operator's `csi-stale-mount` runbook.
 scrape-job-manager's own Jobs are left out of `KubeJobFailed`: they fail and retry as normal operation, and
 scrape-job-manager mails on its own (`ScrapeJob*` alerts stay unmailed for the same reason; `ScrapeOperatorDown` is
 critical and is mailed). A failed Job keeps `KubeJobFailed` firing until the Job is deleted.
+That includes one-off test or inspection Jobs, so give them `ttlSecondsAfterFinished` of 600 or less: a failed
+one is then gone before the alert's 15 minutes run out. (2026-12-08: a throwaway Iggy test Job kept for an hour
+became incident 487.)
 
 ## Tower (Unraid)
 
