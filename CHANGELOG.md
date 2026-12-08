@@ -7,7 +7,9 @@
   to 3.3 GB (127k photos, 196k faces) and the 2Gi container sat at its limit with stock settings (128MB
   `shared_buffers`), re-reading pages from NFS; confirming a face in photo-dump took ~20 s. Live 2026-12-08
   00:50 UTC (`4bfe6f7`). The photo-dump face-match query went 1.28 s -> 0.88 s warm, all from shared buffers.
-- The rollout rescheduled the pod from `k8s-worker1` to `daniel-ainode1` (no affinity on the StatefulSet).
+- `postgres-pgvector` must not run on a GPU node: required node affinity `nvidia.com/gpu.present NotIn ["true"]`
+  (the GPU operator's label). The memory rollout above had rescheduled it onto `daniel-ainode1`, which loads
+  models off the same NFS export and is memory-overcommitted.
 
 ## 2026-12-01 - authentik: photo-dump dev sign-in from home.arpa
 

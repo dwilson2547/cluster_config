@@ -204,6 +204,16 @@ spec:
         runAsUser: 999
         runAsGroup: 999
       automountServiceAccountToken: false
+      # Never on a GPU node (label set by the NVIDIA GPU operator's feature discovery): those run model loads off
+      # the same NFS export and are memory-overcommitted. NotIn also matches nodes without the label.
+      affinity:
+        nodeAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            nodeSelectorTerms:
+              - matchExpressions:
+                  - key: nvidia.com/gpu.present
+                    operator: NotIn
+                    values: ["true"]
       containers:
         - name: postgres
           image: pgvector/pgvector:pg16
