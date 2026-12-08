@@ -208,6 +208,18 @@ spec:
         - name: postgres
           image: pgvector/pgvector:pg16
           imagePullPolicy: IfNotPresent
+          # Sized so photo_dump stays in memory (3.3 GB on 2026-12-07; face + its HNSW 1.1 GB, image_embedding + its
+          # HNSW 1.7 GB). At 2Gi with stock settings it ran at the cgroup limit and re-read pages from NFS.
+          # shared_buffers ~25% of the limit; maintenance_work_mem must stay below the /dev/shm size (see below).
+          args:
+            - -c
+            - shared_buffers=2GB
+            - -c
+            - effective_cache_size=6GB
+            - -c
+            - maintenance_work_mem=512MB
+            - -c
+            - work_mem=16MB
           env:
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
@@ -238,10 +250,10 @@ spec:
           resources:
             requests:
               cpu: "1"
-              memory: 1Gi
+              memory: 4Gi
             limits:
               cpu: "2"
-              memory: 2Gi
+              memory: 8Gi
           volumeMounts:
             - name: data
               mountPath: /var/lib/postgresql/data
@@ -258,7 +270,7 @@ spec:
         - name: dshm
           emptyDir:
             medium: Memory
-            sizeLimit: 512Mi
+            sizeLimit: 1Gi
   volumeClaimTemplates:
     - metadata:
         name: data
