@@ -68,7 +68,11 @@ Everything else on k8s-main came back by itself. These two didn't:
   - In `core/server/src/bootstrap.rs` (`collect_log_files`, at the image's commit `f4222f09`), a missing
     partition directory is fatal, and an empty one gets a fresh segment.
   - Stream 0 (`can-pub-sub-probe`, all telemetry, about 99 GB) loads fine on every attempt.
-  - Not fixed yet: waiting for the user to decide.
+  - Fixed at 14:26 UTC. An empty directory was created for that partition and Iggy was restarted. A second restart at
+    14:29 proved it starts again.
+  - The bench streams could not be removed: a stream delete on this Iggy fails halfway on NFS and recreates the
+    trap. Details are in robo-services `docs/issues/2026_12_08_iggy_crashloop_deleted_streams_left_on_state_log.md`.
+  - Flink jobs back to RUNNING by 14:33, and the Iggy alerts cleared.
 - **web-workflows worker stuck in ContainerCreating:**
   - Error: "MountVolume.MountDevice failed for volume "tower-share" : ... mkdir .../smb.csi.k8s.io/<hash>/globalmount:
     file exists".
