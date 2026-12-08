@@ -55,6 +55,31 @@ from 20:40 to 20:50 shows no "cannot execute", no "cert change" and no microk8s 
 the kicker's check landing inside the remount window. The journal shows the two events in order, but they have not
 been reproduced together.
 
+## Knock-on effects (found 13:50-14:25 UTC)
+
+Everything else on k8s-main came back by itself. These two didn't:
+
+- **Iggy (`pub-sub/iggy`, `apache/iggy:0.8.0`) crash-loops from its first restart, 06:56:16:**
+  - Error: "Failed to load segments for stream: 1, topic: 0, partition: 0: Cannot read partitions directories".
+  - Its state log (last written 2026-11-28 20:48) lists that partition, but `streams/1/topics/0/` doesn't exist
+    on its volume. Stream 1's `topics/` directory changed at 20:57 that day.
+  - Streams 1 and 2 are `bench-decode-*` streams from the 2026-11-28 decode benchmark.
+  - Iggy had been running since 2026-11-28 20:17, so 06:55 was the first restart to replay the mismatch.
+  - In `core/server/src/bootstrap.rs` (`collect_log_files`, at the image's commit `f4222f09`), a missing
+    partition directory is fatal, and an empty one gets a fresh segment.
+  - Stream 0 (`can-pub-sub-probe`, all telemetry, about 99 GB) loads fine on every attempt.
+  - Not fixed yet: waiting for the user to decide.
+- **web-workflows worker stuck in ContainerCreating:**
+  - Error: "MountVolume.MountDevice failed for volume "tower-share" : ... mkdir .../smb.csi.k8s.io/<hash>/globalmount:
+    file exists".
+  - The CIFS mount was still listed in `/proc/mounts` but was dead after the restart. That is a different failure
+    from the 2026-12-05 stale mount: there, staging still worked.
+  - Fixed at 14:19 UTC:
+    1. The user ran `sudo umount -l <globalmount>` on k8s-main, and the kubelet re-staged it.
+    2. The pod's own mounts were still stale ("stale NFS file handle", "failed to prepare subPath"), so the
+       Deployment (Recreate) got `kubectl rollout restart`, as in the 2026-12-05 note.
+  - The new pod came up 3/3 on k8s-worker1, and k8s-main kept no leftover mounts of the old pod.
+
 ## Current exposure
 
 - Base-snap refreshes on all nodes are still automatic (`snap refresh --time` on k8s-main: `timer: 00:00~24:00/4`).
