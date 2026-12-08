@@ -1,3 +1,14 @@
+## 2026-12-08 - postgres: pgvector sized to keep photo_dump in memory
+
+### Changed
+- `postgres/postgres.yaml`: `postgres-pgvector` memory limit 2Gi -> 8Gi (request 1Gi -> 4Gi); Postgres args
+  `shared_buffers=2GB`, `effective_cache_size=6GB`, `work_mem=16MB`, `maintenance_work_mem=512MB`; `/dev/shm`
+  512Mi -> 1Gi so a parallel HNSW build's segment (about `maintenance_work_mem`) still fits. photo_dump had grown
+  to 3.3 GB (127k photos, 196k faces) and the 2Gi container sat at its limit with stock settings (128MB
+  `shared_buffers`), re-reading pages from NFS; confirming a face in photo-dump took ~20 s. Live 2026-12-08
+  00:50 UTC (`4bfe6f7`). The photo-dump face-match query went 1.28 s -> 0.88 s warm, all from shared buffers.
+- The rollout rescheduled the pod from `k8s-worker1` to `daniel-ainode1` (no affinity on the StatefulSet).
+
 ## 2026-12-01 - authentik: photo-dump dev sign-in from home.arpa
 
 ### Fixed
