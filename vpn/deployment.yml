@@ -5,13 +5,21 @@ metadata:
   labels:
     name: vpn
 ---
+# A pool of NordVPN proxies: pod N (nordvpn-proxy-N) uses login pair N from the nordvpn-credentials Secret
+# and every Nth US city (CITY_SHARDS), so no two are ever in the same city or on the same server. Today every
+# pair is the account's one service login: NordVPN access tokens all resolve to it (2026-12-10), and one
+# account allows 10 connections at once. Clients pin one proxy each: nordvpn-proxy-N.nordvpn-proxy.vpn.svc.cluster.local:8118
+# (never a load-balanced address: Cloudflare's clearance cookie is tied to the exit IP).
+# To add a proxy: add username-N / password-N to the Secret, then raise replicas and CITY_SHARDS together.
 apiVersion: apps/v1
-kind: Deployment
+kind: StatefulSet
 metadata:
   name: nordvpn-proxy
   namespace: vpn
 spec:
-  replicas: 1
+  serviceName: nordvpn-proxy
+  replicas: 4
+  podManagementPolicy: Parallel
   selector:
     matchLabels:
       app: nordvpn-proxy
@@ -24,7 +32,7 @@ spec:
       containers:
         - name: nordvpn-proxy
           # Pinned per commit (CI tags sha-<12 chars>); latest moves on every push to develop.
-          image: dwilson2547/nordvpn-proxy:sha-096ff132c9ee
+          image: dwilson2547/nordvpn-proxy:sha-4c4e648f323b
           securityContext:
             capabilities:
               add: ["NET_ADMIN"]
@@ -37,23 +45,25 @@ spec:
             # went out tun0 and their connections timed out (2026-10-11).
             - name: LOCAL_NETWORK
               value: 192.168.0.0/24,10.1.0.0/16
-            # Each rotation (every 20 min) goes to a random US city, never the one it is leaving. NordVPN's
-            # own recommendations are the nearest servers: all one city and 3 subnets (2026-12-10).
+            # Each rotation (every 20 min) goes to a random US city in this pod's share, never the one it is
+            # leaving. NordVPN's own recommendations are the nearest servers: all one city and 3 subnets
+            # (2026-12-10).
             - name: COUNTRY
               value: us
             - name: CITIES
               value: all
-            - name: USERNAME
+            - name: CITY_SHARDS
+              value: "4"  # = replicas
+            - name: PROXY_INDEX
               valueFrom:
-                secretKeyRef:
-                  name: vpn-creds
-                  key: username
-            - name: PASSWORD
-              valueFrom:
-                secretKeyRef:
-                  name: vpn-creds
-                  key: password
+                fieldRef:
+                  fieldPath: metadata.labels['apps.kubernetes.io/pod-index']
+            - name: CREDENTIALS_DIR
+              value: /credentials
           volumeMounts:
+            - name: credentials
+              mountPath: /credentials
+              readOnly: true
             - name: tz-config
               mountPath: /etc/localtime
               readOnly: true
@@ -86,10 +96,31 @@ spec:
           - name: attempts
             value: "3"
       volumes:
+        - name: credentials
+          secret:
+            secretName: nordvpn-credentials
+            defaultMode: 0400
         - name: tz-config
           hostPath:
             path: /usr/share/zoneinfo/Etc/UTC
 ---
+# Gives each pod its stable name, nordvpn-proxy-N.nordvpn-proxy.vpn.svc.cluster.local.
+apiVersion: v1
+kind: Service
+metadata:
+  name: nordvpn-proxy
+  namespace: vpn
+spec:
+  clusterIP: None
+  selector:
+    app: nordvpn-proxy
+  ports:
+    - port: 8118
+      targetPort: 8118
+      name: proxy-server
+---
+# Proxy 0 only, under the name clients used before the pool (prod parts-direct, rockauto dev), and
+# NodePort 30008 for LAN use (local scraper runs, e.g. scuderia's README).
 apiVersion: v1
 kind: Service
 metadata:
@@ -98,7 +129,7 @@ metadata:
 spec:
   type: NodePort
   selector:
-    app: nordvpn-proxy
+    statefulset.kubernetes.io/pod-name: nordvpn-proxy-0
   ports:
     - port: 8118
       targetPort: 8118

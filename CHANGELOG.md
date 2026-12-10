@@ -1,3 +1,18 @@
+## 2026-12-10 - vpn: nordvpn-proxy becomes a pool of 4
+
+### Changed
+- `vpn/deployment.yml`: the `nordvpn-proxy` Deployment is now a StatefulSet of 4 (`sha-4c4e648f323b`). Pod N uses
+  login pair N from the `nordvpn-credentials` Secret (`username-N` / `password-N`; today all four are the account's
+  one service login, which every NordVPN access token resolves to, and one account allows 10 connections) and
+  every 4th US city starting at its index (`CITY_SHARDS`, pod index from `apps.kubernetes.io/pod-index`), so no two
+  proxies share a city or a server. Each still rotates every 20 min within its share (13-14 cities).
+- New headless Service `nordvpn-proxy`: each proxy is `nordvpn-proxy-N.nordvpn-proxy.vpn.svc.cluster.local:8118`.
+  Clients pin one; nothing load-balances across them (Cloudflare's clearance cookie is tied to the exit IP).
+- `nordvpn-proxy-entrypoint` (and NodePort 30008) now selects pod 0 only, so its existing clients (prod
+  parts-direct, rockauto dev) keep one exit and need no change.
+- `example-secrets/vpn/secret.yml`: template for `nordvpn-credentials` (replaces `vpn-creds`, no longer used).
+- Scaling: add a pair to the Secret, then raise `replicas` and `CITY_SHARDS` together.
+
 ## 2026-12-10 - vpn: nordvpn-proxy rotates across US cities
 
 ### Changed
