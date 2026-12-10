@@ -1,3 +1,11 @@
+## 2026-12-10 - vpn: ProxyPool `vpn` shares the exits out to scraper runs
+
+### Added
+- `vpn/proxypool.yml`: a scrape-job-manager `ProxyPool` (cluster-scoped; CRD from the scrape-job-manager chart
+  0.7.0) listing the four NordVPN proxies and the MEGA proxy. A Scraper with `proxy: {pool: vpn}` gets one of them
+  per run, at most 2 runs per proxy at once (MEGA 1), counted across dev and prod. `kubectl get proxypools` shows
+  the runs on each. Nothing uses it until a Scraper opts in.
+
 ## 2026-12-10 - vpn: nordvpn-proxy becomes a pool of 4
 
 ### Changed

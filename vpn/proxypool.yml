@@ -1,0 +1,18 @@
+# The VPN exits scraper runs share out (scrape-job-manager design §4.7; the ProxyPool CRD comes with the
+# scrape-job-manager chart). Each run of a Scraper with `proxy: {pool: vpn}` gets one of these for its
+# whole life, at most maxRuns runs per proxy at once, counted across every namespace (dev + prod).
+# Adding a NordVPN proxy: a login pair in nordvpn-credentials, replicas + CITY_SHARDS in deployment.yml,
+# and a line here. maxRuns: 0 takes a proxy out of rotation without removing it.
+apiVersion: scrape.danwils.com/v1alpha1
+kind: ProxyPool
+metadata:
+  name: vpn
+spec:
+  maxRunsPerProxy: 2
+  proxies:
+    - {name: nord-0, url: "http://nordvpn-proxy-0.nordvpn-proxy.vpn.svc.cluster.local:8118"}
+    - {name: nord-1, url: "http://nordvpn-proxy-1.nordvpn-proxy.vpn.svc.cluster.local:8118"}
+    - {name: nord-2, url: "http://nordvpn-proxy-2.nordvpn-proxy.vpn.svc.cluster.local:8118"}
+    - {name: nord-3, url: "http://nordvpn-proxy-3.nordvpn-proxy.vpn.svc.cluster.local:8118"}
+    # MEGA has far fewer exits than Nord, so it carries one run at a time.
+    - {name: mega, url: "http://megavpn-proxy-entrypoint.vpn.svc.cluster.local:8118", maxRuns: 1}
