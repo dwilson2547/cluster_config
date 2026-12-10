@@ -1,3 +1,13 @@
+## 2026-12-10 - vpn: nordvpn-proxy rotates across US cities
+
+### Changed
+- `vpn/deployment.yml`: `nordvpn-proxy` image pinned to `dwilson2547/nordvpn-proxy:sha-096ff132c9ee` (was `latest`),
+  with `COUNTRY=us` and `CITIES=all`. Each 20-minute rotation now goes to a random US city (never the one it is
+  leaving) and a random server there under the load limit. Before, it took NordVPN's recommendations, the servers
+  nearest the cluster: all in one city and 3 subnets, so every exit for days came from the same few address
+  blocks. NordVPN lists 2,302 US OpenVPN-TCP servers in 55 cities. A test Job on this image rotated through
+  4 cities in 4 subnets with 36/36 proxied requests answered.
+
 ## 2026-12-10 - vpn: megavpn-proxy, a second scraper egress over MEGA VPN
 
 ### Added

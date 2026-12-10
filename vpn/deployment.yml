@@ -23,7 +23,8 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: nordvpn-proxy
-          image: dwilson2547/nordvpn-proxy
+          # Pinned per commit (CI tags sha-<12 chars>); latest moves on every push to develop.
+          image: dwilson2547/nordvpn-proxy:sha-096ff132c9ee
           securityContext:
             capabilities:
               add: ["NET_ADMIN"]
@@ -36,6 +37,12 @@ spec:
             # went out tun0 and their connections timed out (2026-10-11).
             - name: LOCAL_NETWORK
               value: 192.168.0.0/24,10.1.0.0/16
+            # Each rotation (every 20 min) goes to a random US city, never the one it is leaving. NordVPN's
+            # own recommendations are the nearest servers: all one city and 3 subnets (2026-12-10).
+            - name: COUNTRY
+              value: us
+            - name: CITIES
+              value: all
             - name: USERNAME
               valueFrom:
                 secretKeyRef:
