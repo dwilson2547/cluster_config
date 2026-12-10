@@ -1,0 +1,100 @@
+# MEGA VPN egress for scrapers, next to nordvpn-proxy: Privoxy on 8118 over a WireGuard tunnel that
+# moves to another MEGA server every 20 min. Image and source: tools/megavpn-proxy (private repo, GHCR).
+# Hand-made secrets in this namespace: megavpn-wireguard (key wg0.conf: MEGA's config file, unedited)
+# and ghcr-pull (registry login for the private image).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: megavpn-proxy
+  namespace: vpn
+spec:
+  replicas: 1
+  # One key on two tunnels at once makes the server flip between them, so never overlap pods.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: megavpn-proxy
+  template:
+    metadata:
+      labels:
+        app: megavpn-proxy
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets:
+        - name: ghcr-pull
+      containers:
+        - name: megavpn-proxy
+          image: ghcr.io/dwilson2547/megavpn-proxy:sha-1e24cd6312b6
+          securityContext:
+            capabilities:
+              add: ["NET_ADMIN"]
+          ports:
+            - containerPort: 8118
+              name: proxy-server
+          env:
+            # Replies to the LAN and to pods (scrapers, browserless) must bypass the tunnel; same lesson
+            # as nordvpn-proxy (2026-10-11).
+            - name: LOCAL_NETWORK
+              value: 192.168.0.0/24,10.1.0.0/16
+            # The key works on every MEGA server; these are the US ones found in DNS on 2026-12-10.
+            - name: SERVERS
+              value: >-
+                vpnus25030.vpn.mega.nz,vpnus25031.vpn.mega.nz,vpnus25032.vpn.mega.nz,
+                vpnus25033.vpn.mega.nz,vpnus25034.vpn.mega.nz,vpnus25035.vpn.mega.nz,
+                vpnus25036.vpn.mega.nz,vpnus25037.vpn.mega.nz,vpnus25054.vpn.mega.nz,
+                vpnus25055.vpn.mega.nz
+            - name: ROTATE_CRON
+              value: "*/20 * * * *"
+          volumeMounts:
+            - name: wireguard
+              mountPath: /config
+              readOnly: true
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          # Restart when there is no recent handshake or Privoxy can't get an exit IP. The image already
+          # switches away from a dead server within about a minute; this is the backstop.
+          livenessProbe:
+            exec:
+              command: ["/app/healthcheck.sh"]
+            initialDelaySeconds: 60
+            periodSeconds: 300
+            timeoutSeconds: 45
+            failureThreshold: 2
+      # Resolvers only, no cluster DNS: once traffic rides the tunnel the cluster DNS service is
+      # unreachable (see nordvpn-proxy). 10.0.0.1 is MEGA's resolver inside the tunnel.
+      dnsPolicy: None
+      dnsConfig:
+        nameservers:
+          - 10.0.0.1
+          - 1.1.1.1
+        options:
+          - name: ndots
+            value: "1"
+          - name: timeout
+            value: "2"
+          - name: attempts
+            value: "3"
+      volumes:
+        - name: wireguard
+          secret:
+            secretName: megavpn-wireguard
+            defaultMode: 0400
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: megavpn-proxy-entrypoint
+  namespace: vpn
+spec:
+  type: NodePort
+  selector:
+    app: megavpn-proxy
+  ports:
+    - port: 8118
+      targetPort: 8118
+      nodePort: 30009

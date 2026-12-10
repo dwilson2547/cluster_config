@@ -1,3 +1,14 @@
+## 2026-12-10 - vpn: megavpn-proxy, a second scraper egress over MEGA VPN
+
+### Added
+- `vpn/megavpn-proxy.yml`: Privoxy on 8118 over a WireGuard tunnel to MEGA VPN, image
+  `ghcr.io/dwilson2547/megavpn-proxy:sha-1e24cd6312b6` (source `tools/megavpn-proxy`). It moves to another of
+  the 10 US MEGA servers every 20 min, and away from a server that stops answering within about a minute.
+  Clients: `megavpn-proxy-entrypoint.vpn.svc.cluster.local:8118`, or NodePort 30009 from the LAN. `Recreate`
+  strategy, so two pods never run the same WireGuard identity at once.
+- `example-secrets/vpn/megavpn-proxy.yml`: the two hand-made objects it needs, `megavpn-wireguard` (MEGA's
+  config file as `wg0.conf`) and `ghcr-pull` (registry login).
+
 ## 2026-12-08 - postgres: pgvector sized to keep photo_dump in memory
 
 ### Changed
