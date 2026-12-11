@@ -3,10 +3,12 @@
 **Date:** 2026-12-11 (event at 15:11:45 UTC / 10:11:45 EST; found ~16:00 UTC when SSH to k8s-main failed)  
 **Component:** k8s-main host: boot SSD (generic "SATA SSD", firmware SBFM6E.5, 512 GB) or its SATA path  
 **Severity:** High. k8s-main was out of service. `postgres-pgvector-0` stayed bound to the dead node, so photo-dump
-and the other pgvector clients were down until the pod was released. The control plane was unaffected.
+and the other pgvector clients were down from ~15:13 to ~17:47 UTC (about 2 h 35 min). The control plane was
+unaffected.
 
-**Status:** OPEN. Cause not settled: the SSD froze, or something in k8s-main's SATA path failed (port, cable or power).
-The SSD tests clean on another machine. The SMART long self-test was interrupted, so it is inconclusive.
+**Status:** MITIGATED 2026-12-11 17:45 UTC. k8s-main is back on the same SSD, after a cold boot, with a new SATA
+cable on SATA port 4. The cause is not confirmed, because all three things changed at once. The candidates are an
+SSD controller freeze or the old port or cable.
 
 ---
 
@@ -30,6 +32,9 @@ The SSD tests clean on another machine. The SMART long self-test was interrupted
 | 15:13:54 | Node conditions → Unknown | `kubectl describe node` |
 | ~16:00 | SSH failure reported, investigation starts | — |
 | later | Warm reboot from the console; the box did not come back. It was then powered off | user |
+| ~16:30–17:10 | SSD tested on the WSL desktop over USB (below) | this investigation |
+| 17:44:59 | Cold boot: same SSD, new SATA cable, SATA port 4 (added to the BIOS startup sequence). `ata4` link up at 6.0 Gbps; no ata, I/O or ext4 errors in the boot's kernel log. Networking took its usual 2 minutes | `journalctl -k -b`, user |
+| ~17:47 | Node Ready, dqlite standby again. `postgres-pgvector-0` and `nordvpn-proxy-3` Running on k8s-main; the photo-dump API serving again. Nothing cluster-wide stuck | kubectl, API logs |
 
 Before the event, node_exporter showed nothing building up: 21.8 GB memory available, 0.115 GB swap, no OOM kills,
 373 GB free on `/`, `/` not read-only, load < 2. There were no disk or ata errors in kern.log or syslog going back
@@ -68,9 +73,9 @@ Not settled. Two candidates:
 2. **k8s-main's SATA port, cable or power to the drive.** Evidence for: the drive works on another machine.
    Against: 0 interface CRC errors (a bad data cable usually shows CRC errors).
 
-**Check that settles it:** a cold boot of k8s-main with this SSD on a different SATA port and cable, then watch it.
-A freeze on a new port and cable convicts the SSD. k8s-main failing to see a drive that works elsewhere, on two
-ports, points at k8s-main's controller or power.
+**What would settle it now:** a recurrence. A freeze on SATA port 4 with the new cable convicts the SSD. In that
+case, replace it by cloning the old drive to a new SSD (no rebuild needed). If it never recurs, that doesn't say
+which of the three changes fixed it.
 
 ## Impact
 
@@ -93,7 +98,20 @@ ports, points at k8s-main's controller or power.
   running.** A hung node can still run the old Postgres and write to the same data directory. Wait until the box is
   confirmed off.
 - **The local kubeconfig on the WSL desktop pointed at 192.168.0.35:16443**, so it died with k8s-main.
+- **The Lenovo BIOS only boots from SATA ports listed in its startup sequence.** Moving the SSD to port 4 meant
+  adding port 4 there. Machine facts: `docs/machines/README.md` → k8s-main, in the workspace root.
+- **The reboot activated a pending kernel** (`6.8.0-111` → `6.8.0-155`). k8s-main now runs a newer kernel than the
+  other nodes. Keep that in mind if something new shows up on it.
 
 ## Fix
 
-Pending: the stranded pods, the cause, and getting k8s-main back (same SSD on another port, or a rebuild).
+1. Confirmed the box was off before treating the stranded pods as safe to move. In the end they were not
+   force-deleted: kubelet released them when the node came back.
+2. Salvaged the host config read-only from the SSD over USB, to a private folder outside any repo.
+3. Cold boot with a new SATA cable on SATA port 4. Node, pods and disk metrics were healthy afterwards
+   (node-exporter up, `node_disk_io_now` 0, writes completing).
+
+No rebuild, and no `remove-node`: k8s-main rejoined as the dqlite standby with its own state.
+
+**If it recurs:** check `node_disk_io_now{instance="192.168.0.35:9100"}`. If requests sit in flight with zero
+completions, the disk stopped answering again. Power the box off fully, then replace the SSD.
