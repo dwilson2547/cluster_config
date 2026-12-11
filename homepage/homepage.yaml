@@ -172,9 +172,9 @@ data:
             href: http://cache-browser.scrapestack.home.arpa
             description: Browse and inspect cached content
             icon: si-googlechrome
-        - Auth:
-            href: http://auth.scrapestack.home.arpa
-            description: Request auth key management
+        - Rate limits:
+            href: https://sjm.danwils.com/ratelimits/prod
+            description: request-auth per-site limits, buckets and defaults (in Scrape Job Manager)
             icon: si-webauthn
         - Webcache API:
             href: http://webcache.scrapestack.home.arpa/docs
@@ -198,9 +198,9 @@ data:
             href: http://cache-browser.scrapestack-dev.home.arpa
             description: Browse and inspect cached content — dev
             icon: si-googlechrome
-        - Auth (dev):
-            href: http://auth.scrapestack-dev.home.arpa
-            description: Request auth key management — dev
+        - Rate limits (dev):
+            href: https://sjm.danwils.com/ratelimits/dev
+            description: request-auth per-site limits, buckets and defaults — dev (in Scrape Job Manager)
             icon: si-webauthn
         - Webcache API (dev):
             href: http://webcache.scrapestack-dev.home.arpa/docs
