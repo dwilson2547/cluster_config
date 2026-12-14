@@ -1,3 +1,23 @@
+## 2026-12-14 - web-workflows moved to the private container (hand-applied, private ns)
+
+### Removed
+- `argocd/web-workflows.yaml`: the project moved to the private container repo (outgrown
+  web-scrapers; personal by content). Private convention: hand-applied manifests in the `private`
+  namespace, never Argo. The Application was deleted live after this push (the root app has
+  `prune: false`, so the file alone would not remove it).
+- `example-secrets/web-workflows.yml`: the template moved into the project's `k8s/` folder.
+
+### Changed
+- `docs/postgres_backup.md`: the backed-up volume row is now `private/web-workflows-db` — the PVC
+  (and its PV, hence the backup subdir) moved namespaces unchanged via PV claimRef retargeting.
+- `docs/alerting.md`, `monitoring/manifests/cluster-alerts.yaml`, `docs/lan_dns_and_vpn.md`,
+  `docs/operating_standard.md`: prose anonymized ("a private project"); the volume-backup entry
+  and its name stay (the backup stack needs them). DNS zone `webworkflows.local` and the homepage
+  entry stay: the LAN hostname is what the browser extension and homepage point at.
+
+Note for posterity: the 2026-12-05 tower-share stale-mount backtest references in the CSI alert
+comment are historical; the workload now runs as `private/web-workflows-worker`.
+
 ## 2026-12-10 - vpn: ProxyPool `vpn` shares the exits out to scraper runs
 
 ### Added

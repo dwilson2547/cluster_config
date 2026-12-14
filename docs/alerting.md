@@ -49,8 +49,8 @@ k8s-worker1 during the 2026-10-22 wedge (6.5 h from 07:30Z).
 NodeGetVolumeStats calls to a CSI driver keep failing on a node (over 2 in 10 minutes, for 5 minutes), one alert per
 running or pending workload on that node that mounts a volume of that driver whose usage kubelet no longer reports
 there (labels `node`, `driver_name`, `namespace`, `persistentvolumeclaim`, `owner_kind`, `owner_name`). The signature
-of a stale mount (`web-scrapers/web-workflows/docs/issues/2026_12_05_tower_share_stale_mount_blocks_worker_rollout.md`).
-Backtested 2026-12-05 over 10 days: true only for web-workflows-worker on k8s-main during that event (16:55-17:15Z).
+of a stale mount (2026-12-05, a private project's SMB share; write-up in the private container repo).
+Backtested 2026-12-05 over 10 days: true only for that project's worker on k8s-main during that event (16:55-17:15Z).
 Triaged by incident-operator's `csi-stale-mount` runbook.
 
 scrape-job-manager's own Jobs are left out of `KubeJobFailed`: they fail and retry as normal operation, and

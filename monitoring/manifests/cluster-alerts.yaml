@@ -140,8 +140,8 @@ spec:
               Processes are stuck waiting, most often on an NFS mount that never answers. Pods mounting NFS volumes on
               this node will hang in ContainerCreating. Never test with a new NFS mount from a cluster node.
 ---
-# A CSI volume's mount on a node went stale (2026-12-05: tower-share's SMB stage mount on k8s-main returned "stale
-# file handle"; web-workflows/docs/issues/2026_12_05_tower_share_stale_mount_blocks_worker_rollout.md). Pods already
+# A CSI volume's mount on a node went stale (2026-12-05: an SMB share's stage mount on k8s-main returned "stale
+# file handle"; private project, write-up in the private container repo). Pods already
 # running may keep working, but no new pod on that node can use the volume. The signal is kubelet's own: its
 # once-a-minute NodeGetVolumeStats call to the driver fails for every pod using the stale mount. Over the 10 days
 # Prometheus kept on 2026-12-05 no CSI call failed except in that event (32 failures, 16:51-17:14Z), so any steady
@@ -149,7 +149,7 @@ spec:
 # each running or pending workload on that node that mounts a volume of that driver and whose usage kubelet no
 # longer reports there (it stops while it can't stat the mount): Deployments by name (through the ReplicaSet),
 # anything else by its direct owner (StatefulSet, Job, a bare ReplicaSet, ...). Backtested over those 10 days: fires
-# once, for web-workflows-worker on k8s-main. Triaged by incident-operator's csi-stale-mount runbook, whose fix rolls the
+# once, for a private project's worker on k8s-main. Triaged by incident-operator's csi-stale-mount runbook, whose fix rolls the
 # workload so the node re-mounts the volume.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule

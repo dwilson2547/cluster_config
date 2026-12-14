@@ -77,7 +77,7 @@ rclone copy /backups/objects/<bucket>/current/<prefix> dst:<bucket>/<prefix>    
 
 | Volume | Kind | Copy |
 |---|---|---|
-| `web-workflows/web-workflows-db` | SQLite (`web-workflows.db`) | online backup, one file per night |
+| `private/web-workflows-db` | SQLite (`web-workflows.db`) | online backup, one file per night |
 | `build-sim/build-sim-data` | SQLite (`build_sim.db`) | online backup, one file per night |
 | `danwiki/danwiki-uploads` | files (empty on 2026-10-17) | mirror, like the buckets |
 

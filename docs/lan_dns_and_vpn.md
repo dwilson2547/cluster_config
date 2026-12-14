@@ -31,7 +31,7 @@ Charts derive the `home.arpa` host from the `.local` one instead of taking a sec
 {{- end }}
 ```
 
-Done in photo-dump, gyopart, scrape-stack, build-sim, web-workflows and robo-services (registry). In this repo, it's
+Done in photo-dump, gyopart, scrape-stack, build-sim and robo-services (registry). In this repo, it's
 done in the plain manifests: argocd-server (applied by hand), homepage, monitoring (alertmanager, prometheus),
 pub-sub (iggy, iggy-web) and searxng (`search.home.arpa`).
 
