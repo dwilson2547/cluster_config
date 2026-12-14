@@ -15,6 +15,9 @@
   and its name stay (the backup stack needs them). DNS zone `webworkflows.local` and the homepage
   entry stay: the LAN hostname is what the browser extension and homepage point at.
 
+- `postgres/volume-backup.yaml`: comment on the web-workflows backup PV notes the namespace move (same
+  PV, so the TrueNAS subdir and the backup history are unchanged).
+
 Note for posterity: the 2026-12-05 tower-share stale-mount backtest references in the CSI alert
 comment are historical; the workload now runs as `private/web-workflows-worker`.
 

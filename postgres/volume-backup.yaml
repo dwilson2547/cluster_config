@@ -25,7 +25,7 @@ spec:
   csi:
     driver: nfs.csi.k8s.io
     volumeHandle: volume-backup-web-workflows
-    # web-workflows/web-workflows-db
+    # private/web-workflows-db (PVC moved namespace 2026-12-14; same PV, so the subdir is unchanged)
     volumeAttributes: {server: 192.168.0.10, share: /mnt/ssd_pool/nfs_dataset, subdir: pvc-a38f8eaa-f675-413b-9d52-f5b00ce82c25}
 ---
 apiVersion: v1
