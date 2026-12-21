@@ -1,7 +1,7 @@
 ## 2026-12-20 - pcv-edge-page: the lidar rig's phone page on pcv-edge.danwils.com
 
 ### Added
-- `pcv-edge-page/` (1.0.2), `argocd/pcv-edge-page.yaml`: static page (nginx) that controls the capture rig over
+- `pcv-edge-page/` (1.0.3), `argocd/pcv-edge-page.yaml`: static page (nginx) that controls the capture rig over
   Bluetooth. Public without a login: Web Bluetooth needs HTTPS, the page has to open away from home, and
   it has no backend.
 - `homepage-public/`: link under Tools.
