@@ -65,6 +65,10 @@ data:
             href: https://dxf-converter.danwils.com
             description: Scanned pen tracing to clean, to-scale DXF
             icon: mdi-vector-polyline
+        - pcv edge:
+            href: https://pcv-edge.danwils.com
+            description: Lidar rig control over Bluetooth (Chrome on Android)
+            icon: mdi-bluetooth-connect
     - Infrastructure:
         - Grafana:
             href: https://grafana.danwils.com

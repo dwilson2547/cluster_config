@@ -1,0 +1,80 @@
+# Phone page that controls the lidar capture rig over Bluetooth. Source + Dockerfile: workspace
+# tools/point-cloud-visualizer (public/phone, deploy/phone-page). Bump the tag to release a new build.
+# Static, no backend and no login: it can only reach a rig within Bluetooth range of the phone.
+# Public because Web Bluetooth needs HTTPS and the page has to open away from home.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pcv-edge-page
+  labels:
+    app: pcv-edge-page
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: pcv-edge-page
+  template:
+    metadata:
+      labels:
+        app: pcv-edge-page
+    spec:
+      automountServiceAccountToken: false
+      containers:
+        - name: pcv-edge-page
+          image: dwilson2547/pcv-edge-page:1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              cpu: 200m
+              memory: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pcv-edge-page
+spec:
+  selector:
+    app: pcv-edge-page
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pcv-edge-page-public
+  labels:
+    dns.danwils.com/public: "true"
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    traefik.ingress.kubernetes.io/router.entrypoints: pubsecure
+    external-dns.kubernetes.io/target: danwils.com
+spec:
+  ingressClassName: traefik
+  tls:
+    - hosts:
+        - pcv-edge.danwils.com
+      secretName: pcv-edge-danwils-tls
+  rules:
+    - host: pcv-edge.danwils.com
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: pcv-edge-page
+                port:
+                  name: http

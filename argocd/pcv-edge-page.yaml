@@ -1,0 +1,20 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: pcv-edge-page
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:dwilson2547/cluster_config.git
+    targetRevision: main
+    path: pcv-edge-page
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: pcv-edge-page
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
