@@ -69,6 +69,14 @@ curl -s -XPOST localhost:9093/api/v2/silences -H 'content-type: application/json
 Silences live on the Alertmanager PVC. Don't mirror them in git: a copy goes stale, and S0 says to read them live.
 The UI to view or expire them is `http://alertmanager.monitoring.home.arpa` (or `.local`).
 
+**A silence that ends leaves no record.** Alertmanager deletes it 120 h after its end (`--data.retention=120h`, read
+from the pod 2026-12-28), and Prometheus keeps the `alertmanager_silences` count for 10 days. After that nothing
+shows there ever was a mute, so mail that starts again looks like a fault. Give a silence an end date only when the
+alert coming back on that date is wanted; a host that is off with no return date gets an open-ended one.
+(2026-12-28: `TargetDown` for both Ampere jobs was mailing daily, with zero silences in any state and
+`alertmanager_silences` at 0 for all of Prometheus's 10 days. The only trace was the 2026-11-28 CHANGELOG entry that
+set their end to 2026-12-07. Replaced by two open-ended silences, `job=~ampere-.+` and `alertname=~Ampere.+`.)
+
 ## S2. Parking a component that isn't live
 
 `replicas: 0` (or for a host scrape, leave the target out) plus a header comment that starts with the marker, so

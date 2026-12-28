@@ -1,3 +1,12 @@
+## 2026-12-28 - docs: an ended silence leaves no record; Ampere muted again, open-ended
+
+### Changed
+- `docs/operating_standard.md` S1: Alertmanager deletes a silence 120 h after its end, so a silence with an end date
+  leaves nothing behind to explain why mail resumed. End dates are for when the alert coming back is wanted.
+  Found because `TargetDown` for `ampere-node` and `ampere-process` was mailing daily with no silence of any state
+  left (the 2026-11-28 entry below set their end to 2026-12-07). Two open-ended silences were created live
+  (`job=~ampere-.+`, `alertname=~Ampere.+`, to 2036-12-28, by claude); both alerts then read `suppressed`.
+
 ## 2026-12-20 - pcv-edge-page: the lidar rig's phone page on pcv-edge.danwils.com
 
 ### Added
