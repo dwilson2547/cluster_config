@@ -1,3 +1,11 @@
+## 2026-12-28 - docs: a silence now shows on the incident-operator page
+
+### Changed
+- `docs/alerting.md`: incident-operator (`sha-03eac2564660`) reads Alertmanager's alert list once a minute, read-only.
+  A silenced alert's incident is listed under "Muted in Alertmanager" instead of reading as firing; after the release
+  the two Ampere `TargetDown` incidents read `muted`. No manifest in this repo changed: the setting is in the
+  operator's own chart (`alertmanager.url`).
+
 ## 2026-12-28 - docs: an ended silence leaves no record; Ampere muted again, open-ended
 
 ### Changed

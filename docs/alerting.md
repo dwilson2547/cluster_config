@@ -36,6 +36,12 @@ gpu-scheduler, and mails one suggestion per incident (subject `[triage] …`). D
 - `ScrapeJobStale` and `ScrapeJobSuspended`, through the root config's `triage` receiver (webhook only, not mailed by
   Alertmanager: scrape-job-manager mails its own run failures).
 
+incident-operator also reads Alertmanager's alert list (`/api/v2/alerts`, read-only, once a minute) to know which of
+its open incidents still fire. A silence therefore shows on its page: a silenced alert's incident moves from "Still
+firing" to "Muted in Alertmanager", and an incident whose alert left the list with no resolve notice is closed after
+30 minutes. Before 2026-12-28 it only knew what the webhook told it, so a silenced alert (which never sends a resolve)
+read as firing for good.
+
 incident-operator's own alerts (`IncidentOperatorDown`, `IncidentOperatorTriageStalled`, `IncidentOperatorEmailFailing`,
 from its chart) take the `email-direct` route: the same email without the webhook, since a stuck operator can't
 triage its own outage.
