@@ -1,3 +1,11 @@
+## 2026-12-29 - GPU time-slicing: two pods share the RTX 3080
+
+### Added
+- `gpu-operator/time-slicing.yaml` + `argocd/gpu-operator-config.yaml`: `k8s-ainode` advertises `nvidia.com/gpu: 2`
+  (time-sliced, no memory isolation), so gpu-scheduler's transcode worker can run beside its model loop. The GPU
+  operator itself is hand-installed: its ClusterPolicy is patched once to name the ConfigMap
+  (`gpu-operator/README.md`, to be repeated after reinstalling the addon).
+
 ## 2026-12-28 - docs: a silence now shows on the incident-operator page
 
 ### Changed
