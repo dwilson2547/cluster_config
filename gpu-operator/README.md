@@ -7,8 +7,9 @@ The NVIDIA GPU operator itself was installed by the microk8s `nvidia` addon (Hel
 ## Time-slicing: two pods share the one GPU
 
 `time-slicing.yaml` makes `k8s-ainode` advertise `nvidia.com/gpu: 2` for its one RTX 3080, so gpu-scheduler's model
-loop and its transcode worker can each request one. The two share the card's memory and faults: a pod that fills the
-12 GB makes the other's allocations fail.
+loop and its transcode engine can each request one. The scheduler never uses the two at once (it unloads its model
+before a transcode); the second share is only so the engine's pod can see the card. Time-slicing itself isolates
+nothing: two pods using the card together share its memory and faults.
 
 The operator reads the ConfigMap only once its ClusterPolicy names it. That is a hand-applied patch, **to be run again
 after any reinstall or upgrade of the addon** (`microk8s enable nvidia` rewrites the ClusterPolicy):

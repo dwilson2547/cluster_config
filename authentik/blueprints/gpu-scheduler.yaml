@@ -1,8 +1,9 @@
 # gpu-scheduler dashboard (https://gpu-scheduler.danwils.com) as an OIDC client of authentik.
 #
 # Access is by group only: the application is bound to gpu-scheduler-admins, so a user outside it is refused by
-# authentik and never reaches the dashboard. The dashboard has no authorization of its own and shows every client's
-# jobs, inputs and results, so this binding is the only gate. Add members in the authentik admin UI.
+# authentik and never reaches the dashboard. The dashboard has no authorization of its own: it shows every client's
+# jobs, inputs and results, and its Transcode page queues jobs that write to the SMB share. This binding is the only
+# gate. Add members in the authentik admin UI.
 #
 # Client secret: hand-applied Secret `authentik-gpu-scheduler-oidc` (authentik ns); the dashboard reads the same
 # value from `gpu-scheduler-dashboard-oidc` (gpu-scheduler ns), key client_secret in both.

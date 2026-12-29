@@ -2,7 +2,8 @@
 
 ### Added
 - `gpu-operator/time-slicing.yaml` + `argocd/gpu-operator-config.yaml`: `k8s-ainode` advertises `nvidia.com/gpu: 2`
-  (time-sliced, no memory isolation), so gpu-scheduler's transcode worker can run beside its model loop. The GPU
+  (time-sliced, no memory isolation), so gpu-scheduler's transcode engine pod can see the card (the scheduler never
+  runs a model and a transcode at once). The GPU
   operator itself is hand-installed: its ClusterPolicy is patched once to name the ConfigMap
   (`gpu-operator/README.md`, to be repeated after reinstalling the addon).
 
