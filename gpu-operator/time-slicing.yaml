@@ -1,0 +1,18 @@
+# Lets two pods each request nvidia.com/gpu: 1 on the cluster's one RTX 3080: gpu-scheduler's model loop and its
+# transcode worker. Time-slicing gives no memory or fault isolation between them.
+# The GPU operator is not managed by git: its ClusterPolicy is pointed at this ConfigMap once, by hand (README.md).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: time-slicing-config-all
+  namespace: gpu-operator-resources
+data:
+  any: |-
+    version: v1
+    sharing:
+      timeSlicing:
+        # A request for more than one share would get no extra compute, so it is refused.
+        failRequestsGreaterThanOne: true
+        resources:
+          - name: nvidia.com/gpu
+            replicas: 2

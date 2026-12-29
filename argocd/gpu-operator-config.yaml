@@ -1,0 +1,18 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: gpu-operator-config
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:dwilson2547/cluster_config.git
+    targetRevision: main
+    path: gpu-operator
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: gpu-operator-resources
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
