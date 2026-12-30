@@ -1,3 +1,13 @@
+## 2026-12-30 - docs: Tower's SMB share is mounted with `noserverino`
+
+### Fixed
+- `docs/issues/2026_12_30_smb_share_root_stale_serverino.md`: the share's mount root went stale on the nodes each time
+  Tower changed the root's inode number (11 events and 13 `CSIVolumeStatsFailing` incidents since 2026-12-06; on
+  2026-12-30 both nodes went stale 22 minutes after a restart). With `serverino`, the kernel's default, the CIFS
+  client compares the number with the one it cached and answers "stale file handle". Both PVs now carry
+  `noserverino`. No manifest in this repo changed: the PVs are in the gpu-scheduler and web-workflows charts. Not
+  proven until Tower changes the number again without a failed volume-stats call.
+
 ## 2026-12-29 - GPU time-slicing: two pods share the RTX 3080
 
 ### Added
