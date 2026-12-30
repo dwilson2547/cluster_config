@@ -7,6 +7,8 @@
   client compares the number with the one it cached and answers "stale file handle". Both PVs now carry
   `noserverino`. No manifest in this repo changed: the PVs are in the gpu-scheduler and web-workflows charts. Not
   proven until Tower changes the number again without a failed volume-stats call.
+- Same issue doc, "Files changed": the web-workflows half is committed in its repo as `71eded3`, under another
+  session's commit message.
 
 ## 2026-12-29 - GPU time-slicing: two pods share the RTX 3080
 

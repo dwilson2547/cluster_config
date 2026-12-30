@@ -119,5 +119,8 @@ kernel source.
 ## Files changed
 
 - `ai/gpu-scheduler`: `helm/gpu-scheduler/templates/transcode.yaml`.
-- web-workflows (private): `helm/web-workflows/values.yaml`, `k8s/web-workflows.yaml`, `k8s/README.md`.
+- web-workflows (private): `helm/web-workflows/values.yaml`, `k8s/web-workflows.yaml`, `k8s/README.md`, and a pointer in its
+  2026-12-05 issue doc. Committed 2026-12-30 as `71eded3`, under a message about a different project: the four files
+  were left staged in the shared checkout and went in with another session's commit. That repo's log messages do not
+  name this change; `git log -S noserverino -- web-workflows` finds it.
 - `infra/docs/notes/stale-smb-csi-stage-mount-roll-the-pods-off-the-node-don-t-b.md`: the cause and the fix's status.
