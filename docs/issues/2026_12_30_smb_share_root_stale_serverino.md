@@ -6,8 +6,8 @@
 **Severity:** Low for the workloads: files under the root stayed readable and writable. High as noise: 13
 `CSIVolumeStatsFailing` incidents from 2026-12-06 to 2026-12-30 (11 events), 4 of them on 2026-12-30, and every
 restart approved to clear one stopped a pod that was working.
-**Status:** `noserverino` applied to both volumes 2026-12-30 17:48 UTC. **Not proven yet.** The proof is Tower
-changing the root's number again with no failed volume-stats call on either node.
+**Status:** Fixed. `noserverino` applied to both volumes 2026-12-30 17:48 UTC. Confirmed 2026-12-31: Tower changed
+the root's number once since, and neither node had a failed volume-stats call ("Confirmed", below).
 
 ---
 
@@ -60,6 +60,9 @@ changing the root's number again with no failed volume-stats call on either node
   - For: 4 of the 11 events were alerted at 08:48 to 08:59 UTC, which suggests a scheduled job on Tower. On 2026-12-05
     and 2026-12-29 the first failed stat came 5 to 10 minutes after the root's mtime changed (a top-level entry added).
   - Against: the two events of 2026-12-30 left the root's mtime at 2026-12-29 02:50:19.
+  - 2026-12-31: the number went back to `648799823467453537`, its value before 2026-12-30 17:03, and the root's mtime
+    was still 2026-12-29 02:50:19. So it alternates between at least two values and does not follow the root's mtime.
+    The change fell between 2026-12-30 23:33 and 2026-12-31 14:38 UTC, a window that contains the 08:48 to 08:59 slot.
   - Check: on Tower, `stat` the share folder on the user share and on each disk and pool, before and after a mover run.
 
 ### The restart clears it and does not last
@@ -110,11 +113,22 @@ Before 2026-12-28 no restart was approved; incident 741 stayed firing from 2026-
 - A new PV of this share needs the option too. Nothing sets it for the driver as a whole: both PVs are static and
   carry their own `mountOptions`.
 
-### Proof still owed
+### Confirmed 2026-12-31: Tower changed the root's number and neither node went stale
 
-Tower's number for the root was `621778223822766238` when both volumes were remounted. When it next differs, both
-nodes' failed `NodeGetVolumeStats` count must not have risen. Until that is seen, this fix is a prediction from the
-kernel source.
+- Tower's number for the root, read from the laptop: `621778223822766238` at the remount (2026-12-30 17:49 UTC) and
+  at 23:33 UTC; `648799823467453537` at 2026-12-31 14:38:57 UTC.
+- When it changed: between 2026-12-30 23:33 and 2026-12-31 14:38 UTC. A watcher on the laptop read the number every
+  5 minutes but logged only the change, and the laptop slept from 06:49 to 14:37 UTC; if its readings before the
+  sleep succeeded, the change came after about 06:44 UTC.
+- Both mounts were the ones made at the remount: the same two pods (started 17:47:50 and 17:48:57, no restarts), and
+  neither plugin log has a line after its `NodePublishVolume` of that minute.
+- From 2026-12-30 17:55 to 2026-12-31 14:40 UTC (1,245 minutes): 0 failed `NodeGetVolumeStats` calls on k8s-main and
+  on daniel-ainode1 (4,412 and 13,910 succeeded); `CSIVolumeStatsFailing` never pending or firing;
+  `kubelet_volume_stats_capacity_bytes` has every sample for both claims (2,490 each).
+- At 14:40 UTC the root at the kubelet's path (`…/volumes/kubernetes.io~csi/<pv>/mount`, the path whose `lstat` failed
+  before) lists 59 entries on both nodes, under the client's own numbers, unchanged since the remount (4402 and 5).
+- What this covers: one change of the number. Before the fix, a change of this number had both nodes stale within the
+  same minute.
 
 ## Files changed
 

@@ -1,3 +1,11 @@
+## 2026-12-31 - docs: the `noserverino` fix for Tower's share is confirmed
+
+### Changed
+- `docs/issues/2026_12_30_smb_share_root_stale_serverino.md`: status is now Fixed. Tower changed the share root's inode
+  number between 2026-12-30 23:33 and 2026-12-31 14:38 UTC with both volumes mounted since the fix; neither node had a
+  failed volume-stats call in the 1,245 minutes since the remount and `CSIVolumeStatsFailing` did not fire. The number
+  went back to its earlier value, so it alternates; what on Tower changes it is still unverified.
+
 ## 2026-12-30 - docs: Tower's SMB share is mounted with `noserverino`
 
 ### Fixed
